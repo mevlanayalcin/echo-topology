@@ -1,0 +1,6 @@
+{
+  "name": "echo-topology",
+  "private": true,
+  "type": "module",
+  "scripts": { "verify": "node tools/verify-campaign.mjs" }
+}

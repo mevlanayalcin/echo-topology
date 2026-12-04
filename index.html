@@ -4,9 +4,11 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
 <title>ECHO TOPOLOGY — Acoustic Echolocation Cathedral</title>
+<meta name="description" content="Find fifteen sleeping resonators by ear across three unlit chambers. Every pulse is a real wavefront with acoustic shadows and echoes."/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020308'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='12' fill='none' stroke='%2345e3ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2345e3ff' stroke-width='2.5' opacity='.6'/%3E%3Cpath d='M12 47a26 26 0 0 1 0-30' fill='none' stroke='%23ffb84d' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M52 17a26 26 0 0 1 0 30' fill='none' stroke='%23ffb84d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#020308;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#dff7ff;touch-action:none;overscroll-behavior:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#020308;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#dff7ff;touch-action:none;overscroll-behavior:none}
 #canvas-wrap{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:13;display:flex;flex-direction:column;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) 22px max(16px,env(safe-area-inset-bottom));opacity:0;transition:opacity .4s}
@@ -22,7 +24,24 @@ body.playing #hud{opacity:1}
 .icon-row{display:flex;gap:8px}
 .icon-btn{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:10px;border:1px solid rgba(69,227,255,.4);background:rgba(4,12,24,.78);color:#dff7ff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .icon-btn.off{color:#ff7a7a;border-color:rgba(255,122,122,.5)}
-#whisper{position:fixed;z-index:11;bottom:90px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:3px;text-transform:uppercase;color:#9cf4ff;text-shadow:0 0 22px rgba(69,227,255,.85);opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;width:min(92vw,900px)}
+#veil{position:fixed;inset:0;z-index:10;background:#01020a;opacity:0;pointer-events:none;transition:opacity 1.5s ease}
+#veil.on{opacity:1}
+.meter{position:relative;height:16px;min-width:190px;margin-top:5px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(69,227,255,.3);overflow:hidden}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#1aa7ff,#45e3ff);transition:width .25s linear}
+.meter span{position:relative;display:block;text-align:center;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
+#int-chip{transition:border-color .2s,box-shadow .2s}
+#int-chip[data-state="mid"] .fill{background:linear-gradient(90deg,#ff9f2e,#ffd58a)}
+#int-chip[data-state="low"] .fill{background:linear-gradient(90deg,#ff3b3b,#ff7a7a)}
+#int-chip[data-state="low"]{border-color:rgba(255,122,122,.7);animation:lowpulse 1s ease-in-out infinite}
+#int-chip.hit{border-color:#ff5a5a;box-shadow:0 0 26px rgba(255,70,70,.6)}
+@keyframes lowpulse{50%{box-shadow:0 0 22px rgba(255,90,90,.45)}}
+.load{position:relative;height:3px;margin-top:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.load div{height:100%;width:0;background:#7fb9d0;transition:width .12s linear}
+.load div.hot{background:#ff6b5a}
+.load i{position:absolute;top:0;bottom:0;left:81.25%;width:1px;background:rgba(255,255,255,.5)}
+.kicker.bad{color:#ff8f8f}
+h2.bad{background:linear-gradient(120deg,#fff 5%,#ff9a9a 50%,#ff5a5a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#whisper{position:fixed;z-index:11;bottom:104px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:3px;text-transform:uppercase;color:#9cf4ff;text-shadow:0 0 22px rgba(69,227,255,.85);opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;width:min(92vw,900px)}
 #whisper.show{opacity:1}
 #whisper.gold{color:#ffd58a;text-shadow:0 0 24px rgba(255,184,77,.9)}
 .bottom-bar{display:flex;justify-content:center;align-items:flex-end}
@@ -67,7 +86,9 @@ body.touch.playing #touch-ui{display:block}
   .big{font-size:17px}
   .small{font-size:8px;letter-spacing:1px}
   .icon-btn{width:34px;height:34px;font-size:13px}
-  .hint{display:none}
+  .hint{font-size:9.5px;padding:6px 10px;letter-spacing:.3px;line-height:1.5}
+  .meter{min-width:104px;height:14px}
+  .meter span{font-size:10px;line-height:12px}
   #whisper{top:150px;bottom:auto;font-size:11.5px;letter-spacing:1.8px}
   h1{font-size:30px;letter-spacing:2.5px}
   h2{font-size:22px}
@@ -78,6 +99,26 @@ body.touch.playing #touch-ui{display:block}
   .stat.rank .v{font-size:36px}
   .btn{padding:12px 18px;font-size:12px}
 }
+/* Short windows and phones in landscape: compact cards so nothing needs scrolling */
+@media (max-height:640px){
+  .card{padding:16px 22px;max-width:720px}
+  h1{font-size:28px;letter-spacing:3px;margin:4px 0 8px}
+  h2{font-size:22px;margin:2px 0 10px}
+  .sub{font-size:12px;line-height:1.5;margin-bottom:10px}
+  .controls{margin-bottom:12px;gap:4px 14px;font-size:11px;max-width:560px}
+  .stats{grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{padding:8px 6px}
+  .stat .v{font-size:16px}
+  .stat.rank .v{font-size:26px}
+  .btn{padding:10px 18px;font-size:12px}
+  .credits{margin-top:10px}
+  .best-line{margin-top:8px}
+}
+@media (max-height:460px){
+  #whisper{top:104px;bottom:auto;font-size:12px;letter-spacing:2px}
+}
+/* Touch layouts keep messages clear of the joystick and the pulse button */
+body.touch #whisper{top:112px;bottom:auto;font-size:12px;letter-spacing:2px}
 body.touch .hint{display:none}
 body.touch .desk-only{display:none}
 body:not(.touch) .touch-only{display:none}
@@ -85,22 +126,24 @@ body:not(.touch) .touch-only{display:none}
 </head>
 <body>
 <div id="canvas-wrap"></div>
+<div id="veil"></div>
 <div id="whisper"></div>
 <div id="hud">
   <div class="top-bar">
     <div class="chip">
       <div class="kicker">Resonators</div>
-      <div class="big" id="res-val">0 / 7</div>
-      <div class="small" id="act-val">Act I · Colonnade</div>
+      <div class="big" id="res-val">0 / 4</div>
+      <div class="small" id="act-val">Chamber I · Cloister</div>
     </div>
-    <div class="chip mid">
-      <div class="kicker">Time</div>
-      <div class="big" id="time-val">0:00.0</div>
-      <div class="small" id="freq-val">— Hz</div>
+    <div class="chip mid" id="int-chip">
+      <div class="kicker">Resonance Integrity</div>
+      <div class="meter" role="progressbar" aria-label="Resonance Integrity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="int-meter"><div class="fill" id="int-fill"></div><span id="int-val">100%</span></div>
+      <div class="load" title="Acoustic load: pulsing too fast overloads"><div id="load-fill"></div><i></i></div>
+      <div class="small"><span id="time-val">0:00.0</span> · <span id="freq-val">— Hz</span></div>
     </div>
     <div class="right-col">
       <div class="chip right">
-        <div class="kicker">Pulses · Par 14</div>
+        <div class="kicker" id="par-label">Pulses · Par —</div>
         <div class="big" id="pulse-val">0</div>
         <div class="small" id="pace-val">S-Rank pace</div>
       </div>
@@ -111,7 +154,7 @@ body:not(.touch) .touch-only{display:none}
     </div>
   </div>
   <div class="bottom-bar">
-    <div class="hint"><b>WASD / Arrows</b> Glide · <b>Space / Click</b> Pulse (1) · <b>E</b> Directional Sweep (3) · <b>P / Esc</b> Pause · <b>M</b> Mute · Listen: sleeping resonators hum in 3D</div>
+    <div class="hint"><b>WASD / Arrows</b> glide · <b>Space / Click</b> pulse · <b>E</b> sweep (3) · <b>P</b> pause · <b>M</b> mute · only a lit resonator awakens</div>
   </div>
 </div>
 
@@ -125,7 +168,7 @@ body:not(.touch) .touch-only{display:none}
   <div class="card">
     <div class="kicker">Chroma Awards Season 2 · Experimental &amp; Open Format</div>
     <h1>ECHO TOPOLOGY</h1>
-    <p class="sub">An unlit basalt cathedral that exists only as sound. Every pulse is a real wavefront: columns cast acoustic shadows, major walls throw back secondary echoes, and seven sleeping resonators stay invisible until an unblocked wave crosses them. Find them by ear through their 3D hum, open the sealed sanctuary, and awaken the full chord in as few pulses as you can.</p>
+    <p class="sub">An unlit basalt cathedral that exists only as sound. Three chambers, fifteen sleeping resonators, placed differently every run. Each pulse is a real wavefront: columns cast acoustic shadows and walls throw back echoes. A resonator awakens only while your own sound is lighting it, so follow its hum, pulse, and reach it before it goes dark. Silence wears your Resonance Integrity down and frantic pulsing tears it apart. Every voice you awaken restores it.</p>
     <div class="controls">
       <div class="desk-only"><b>WASD / Arrows</b> glide</div>
       <div class="desk-only"><b>Space / Click</b> pulse (costs 1)</div>
@@ -134,7 +177,9 @@ body:not(.touch) .touch-only{display:none}
       <div class="touch-only"><b>Left thumb</b> joystick glide</div>
       <div class="touch-only"><b>Right side tap</b> pulse (costs 1)</div>
       <div class="touch-only"><b>SWEEP</b> directional sweep (costs 3)</div>
-      <div><b>Par</b> S ≤ 14 · A ≤ 22 pulses · headphones advised</div>
+      <div class="touch-only"><b>❚❚</b> pause · <b>♪</b> mute</div>
+      <div><b>Rank</b> fewer pulses than the run's computed par</div>
+      <div><b>Fail</b> integrity reaches 0% · headphones advised</div>
     </div>
     <div class="cta-row">
       <button class="btn primary" id="btn-play">Enter Silence</button>
@@ -157,17 +202,36 @@ body:not(.touch) .touch-only{display:none}
   </div>
 </div>
 
+<div id="failed" class="overlay hidden">
+  <div class="card">
+    <div class="kicker bad" id="fail-kicker">Silence drift</div>
+    <h2 class="bad">RESONANCE DISSOLVED</h2>
+    <p class="sub" id="fail-note"></p>
+    <div class="stats">
+      <div class="stat"><div class="kicker">Reached</div><div class="v" id="f-chamber" style="font-size:15px;line-height:1.6">Chamber I</div></div>
+      <div class="stat"><div class="kicker">Resonators</div><div class="v" id="f-res">0 / 15</div></div>
+      <div class="stat"><div class="kicker">Time</div><div class="v" id="f-time">0:00.0</div></div>
+      <div class="stat"><div class="kicker">Pulses</div><div class="v" id="f-pulses">0</div></div>
+    </div>
+    <div class="cta-row">
+      <button class="btn gold" id="btn-retry">Retry</button>
+      <button class="btn" id="btn-menu-f">Main Menu</button>
+    </div>
+  </div>
+</div>
+
 <div id="results" class="overlay hidden">
   <div class="card">
-    <div class="kicker" id="res-kicker">All seven voices sing</div>
+    <div class="kicker" id="res-kicker">All fifteen voices sing</div>
     <h2>CATHEDRAL AWAKENED</h2>
     <div class="badge hide" id="res-new">NEW RECORD</div>
     <div class="stats">
       <div class="stat"><div class="kicker">Time</div><div class="v" id="r-time">0:00.0</div></div>
-      <div class="stat"><div class="kicker">Pulses / Par</div><div class="v" id="r-pulses">0 / 14</div></div>
+      <div class="stat"><div class="kicker">Pulses / Par</div><div class="v" id="r-pulses">0 / 0</div></div>
       <div class="stat rank"><div class="kicker">Rank</div><div class="v" id="r-rank">S</div></div>
       <div class="stat"><div class="kicker">Best Record</div><div class="v" id="r-best" style="font-size:16px;line-height:1.5">—</div></div>
     </div>
+    <p class="sub" id="r-detail" style="font-size:12px;margin-bottom:16px"></p>
     <div class="cta-row">
       <button class="btn gold" id="btn-again">Play Again</button>
       <button class="btn" id="btn-menu-r">Main Menu</button>
@@ -177,23 +241,22 @@ body:not(.touch) .touch-only{display:none}
 
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
+import {
+  EchoSim, Autopilot, CHAMBERS, TOTAL_RESONATORS, INTEGRITY, BINS, OCC_MAX, PERIM_R, WALL_R, DAIS_STEPS, daisHeight,
+} from './echo-core.js';
 
+// All rules (chambers, seeded placement, illumination, integrity, par, autopilot)
+// live in echo-core.js. This file draws and voices what the simulation reports.
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
-const PR = 0.55;               // player collision radius
-const BOUND = 26;              // walkable radius
-const PERIM_R = 29.5;          // acoustic perimeter wall
-const BINS = 64, P_SLOTS = 8, A_SLOTS = 12, ROWS = P_SLOTS + A_SLOTS, OCC_MAX = 80;
-const STEP = TAU / BINS;
-const PAR_S = 14, PAR_A = 22;
-const PULSE_RANGE = 24, SWEEP_RANGE = PULSE_RANGE * 2.2, SWEEP_HALF = 35 * Math.PI / 180;
-const SPAWN = { x: 2.5, z: 18.0 };
-const SHIFT_ANGLE = Math.PI / 6; // 30°
-const REVEAL_TIME = 3.8;
-const SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window) || window.innerWidth <= 700;
+const P_SLOTS = 8, A_SLOTS = 12, ROWS = P_SLOTS + A_SLOTS;
+const MAX_RES = Math.max(...CHAMBERS.map(c => c.count));
+const ECHO_SYNC = 1.0;   // audible echo delay / visual echo delay. Was 1.6, which let the ping trail the wave by up to a second.
+// Touch controls only when the primary pointer is coarse. A touchscreen laptop or a
+// narrow desktop window keeps its keyboard prompts.
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
 if (IS_TOUCH) document.body.classList.add('touch');
-const BEST_KEY = 'echoTopology.best.v2';
+const BEST_KEY = 'echoTopology.best.v3'; // v3: three-chamber campaign, older records do not compare
 
 // ======================================================================
 // Spatial audio: HRTF panners + procedural cathedral convolution reverb
@@ -279,15 +342,32 @@ class EchoAudio {
   }
   sonarReturn(x, z, delay, freq) { this.ping(freq, 0.55, 0.06, { pos: [x, 1.2, z], when: delay, wet: 0.55, harm: 3 }); }
   reveal(x, z, freq) { this.ping(freq * 2, 0.9, 0.12, { pos: [x, 1.5, z], wet: 0.5, harm: 1.5 }); }
-  beacon(i, x, z) {
-    const f = SCALE[i];
+  // Awakening chime: the new voice, its fifth, then every voice already awake in the chamber as a rising arpeggio.
+  beacon(f, x, z, chord = []) {
     this.ping(f, 2.6, 0.26, { pos: [x, 2, z], wet: 0.6 });
     this.ping(f * 1.5, 2.2, 0.15, { pos: [x, 2, z], when: 0.11, wet: 0.7 });
+    chord.slice().sort((a, b) => a - b).forEach((c, k) => this.ping(c, 1.9, 0.07, { pos: [x, 2, z], when: 0.24 + k * 0.09, wet: 0.75 }));
   }
-  chord(i, x, z) {
-    const f = SCALE[i];
+  chord(f, x, z) {
     this.ping(f, 6.5, 0.2, { pos: [x, 3, z], wet: 0.8 });
     this.ping(f * 2, 5.5, 0.08, { pos: [x, 3, z], when: 0.05, wet: 0.9 });
+  }
+  // Overload: a minor second through a narrow band, short and ugly on purpose.
+  dissonance() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 2.5;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0003, t + 0.5);
+    for (const f of [233.08, 246.94, 466.16]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.94, t + 0.5); o.connect(bp); o.start(t); o.stop(t + 0.55); }
+    bp.connect(g); this.route(g, null, 0.35);
+  }
+  warn() { this.ping(110, 0.5, 0.12, { wet: 0.4 }); this.ping(103.83, 0.7, 0.12, { when: 0.28, wet: 0.5 }); }
+  fail() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(41, t + 2.2);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0003, t + 2.4);
+    o.connect(g); this.route(g, null, 0.8); o.start(t); o.stop(t + 2.5);
   }
   rumble(dur) {
     if (!this.ctx) return;
@@ -305,8 +385,9 @@ class EchoAudio {
   }
   buildHums() {
     const ctx = this.ctx;
-    this.hums = RES_DEFS.map((r, i) => {
-      const f = SCALE[i];
+    // one voice per resonator slot; placeHum() retunes and moves them for each chamber
+    this.hums = Array.from({ length: MAX_RES }, (_, i) => {
+      const f = 220;
       const o1 = ctx.createOscillator(); o1.frequency.value = f;
       const o2 = ctx.createOscillator(); o2.frequency.value = f * 1.5 + 0.7;
       const o2g = ctx.createGain(); o2g.gain.value = 0.35;
@@ -318,12 +399,18 @@ class EchoAudio {
       const lvl = ctx.createGain(); lvl.gain.value = 0;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
       am.connect(lvl); lvl.connect(lp);
-      const pan = this.makePanner(r.x, 1.6, r.z);
+      const pan = this.makePanner(0, 1.6, 0);
       lp.connect(pan); pan.connect(this.dry);
       const s = ctx.createGain(); s.gain.value = 0.55; pan.connect(s); s.connect(this.send);
       o1.start(); o2.start(); lfo.start();
-      return { lvl, lp, lfoAmt };
+      return { lvl, lp, lfoAmt, o1, o2, pan };
     });
+  }
+  placeHum(i, freq, x, z) {
+    const h = this.hums[i]; if (!h) return;
+    const t = this.ctx.currentTime;
+    h.o1.frequency.setValueAtTime(freq, t); h.o2.frequency.setValueAtTime(freq * 1.5 + 0.7, t);
+    this.setPos(h.pan, x, 1.6, z);
   }
   setHum(i, mode) {
     const h = this.hums[i]; if (!h) return;
@@ -350,24 +437,20 @@ class EchoAudio {
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
 }
 
-// Resonators: 4 in the outer colonnade (Act I), 3 sealed in the sanctuary (Act II)
-const RES_DEFS = [
-  { x: -6.0, z: -19.5, inner: false },
-  { x: 8.5,  z: -4.5,  inner: false },
-  { x: 9.5,  z: 6.0,   inner: false },
-  { x: -14.5, z: -5.0, inner: false },
-  { x: -3.2, z: 2.6,   inner: true },
-  { x: 3.4,  z: -2.4,  inner: true },
-  { x: 0.0,  z: 0.0,   inner: true },
-];
 const audio = new EchoAudio();
 
 // ======================================================================
-// Renderer, camera
+// Renderer, camera, adaptive quality
 // ======================================================================
 const wrap = $('canvas-wrap');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const DEVICE_DPR = window.devicePixelRatio || 1;
+// Three quality tiers. The frame loop steps down a tier when frames stay slow:
+// fewer pixels first, then fewer simultaneous ambient wavefronts in the shader.
+const QUALITY = [{ dpr: 1.5, ambient: A_SLOTS }, { dpr: 1.25, ambient: 8 }, { dpr: 1.0, ambient: 5 }];
+let tier = 0;
+// MSAA only on 1x displays: on dense displays the pixel count already hides edges and MSAA doubles the cost.
+const renderer = new THREE.WebGLRenderer({ antialias: DEVICE_DPR <= 1, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(DEVICE_DPR, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 wrap.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -398,7 +481,7 @@ function makeBuf(n) {
     C: Array.from({ length: n }, () => new THREE.Vector4(0.24, 0.95, 1.0, 1.0)),
     S: Array.from({ length: n }, () => new THREE.Vector4(0, -1, -2, 24)),
     V: new Array(n).fill(12),
-    meta: Array.from({ length: n }, () => ({ t0: -1000, life: 0, occ: new Float32Array(BINS), reveal: false, prevR: 0 })),
+    end: new Float64Array(n).fill(-1000),   // sim time at which the wave in each slot is over
   };
 }
 const PW = makeBuf(P_SLOTS), AW = makeBuf(A_SLOTS);
@@ -408,9 +491,10 @@ const U = {
   uOcc: { value: occTex },
   uPlayerWaves: { value: PW.W }, uPlayerWaveColor: { value: PW.C }, uPlayerWaveShape: { value: PW.S }, uPlayerWaveSpeed: { value: PW.V },
   uAmbientWaves: { value: AW.W }, uAmbientWaveColor: { value: AW.C }, uAmbientWaveShape: { value: AW.S }, uAmbientWaveSpeed: { value: AW.V },
-  uPlayer: { value: new THREE.Vector3(SPAWN.x, 0.95, SPAWN.z) },
+  uPlayer: { value: new THREE.Vector3(0, 0.95, 0) },
   uCam: { value: new THREE.Vector3() },
-  uRes: { value: RES_DEFS.map(r => new THREE.Vector4(r.x, 1.5, r.z, 0)) },
+  uRes: { value: Array.from({ length: MAX_RES }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uAmbientCap: { value: A_SLOTS },
   uFinale: { value: 0 },
   uLosFade: { value: 0 },
 };
@@ -437,7 +521,8 @@ const FRAG = `
   uniform float uAmbientWaveSpeed[${A_SLOTS}];
   uniform vec3 uPlayer;
   uniform vec3 uCam;
-  uniform vec4 uRes[7];
+  uniform vec4 uRes[${MAX_RES}];
+  uniform int uAmbientCap;
   uniform float uFinale;
   uniform float uLosFade;
   varying vec3 vWorldPos;
@@ -497,11 +582,13 @@ const FRAG = `
 
     for (int i = 0; i < ${P_SLOTS}; i++)
       col += waveContrib(uPlayerWaves[i], uPlayerWaveColor[i], uPlayerWaveShape[i], uPlayerWaveSpeed[i], float(i), edge, rim);
-    for (int j = 0; j < ${A_SLOTS}; j++)
+    for (int j = 0; j < ${A_SLOTS}; j++) {
+      if (j >= uAmbientCap) break; // adaptive quality: slots above the cap are never used
       col += waveContrib(uAmbientWaves[j], uAmbientWaveColor[j], uAmbientWaveShape[j], uAmbientWaveSpeed[j], float(${P_SLOTS} + j), edge, rim);
+    }
 
     // awakened resonators keep their surroundings lit
-    for (int k = 0; k < 7; k++) {
+    for (int k = 0; k < ${MAX_RES}; k++) {
       if (uRes[k].w > 0.0) {
         float rd = length(vWorldPos - uRes[k].xyz);
         col += vec3(1.0, 0.74, 0.32) * uRes[k].w * exp(-rd * 0.34) * (0.16 + edge * 0.9);
@@ -521,200 +608,86 @@ const matFloor = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fra
 const matStruct = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: { LOS_FADE: 1 }, side: THREE.DoubleSide });
 
 // ======================================================================
-// Cathedral geometry + circle colliders
+// Wave slots: the simulation owns the waves, the GPU shows as many as the tier allows
 // ======================================================================
-const staticColliders = [];   // {x,z,r,vis,major,kind}
-const innerRing = [];         // rotating circles {a0,R,r,x,z,...}
-let colliders = [];
-
-const floor = new THREE.Mesh(new THREE.CircleGeometry(PERIM_R + 0.5, 128), matFloor);
-floor.rotation.x = -Math.PI / 2; scene.add(floor);
-
-const perim = new THREE.Mesh(new THREE.CylinderGeometry(PERIM_R + 0.4, PERIM_R + 0.4, 4.5, 160, 1, true), matStruct);
-perim.position.y = 2.25; scene.add(perim);
-
-function addMonolith(x, z, w, h, ry, kind) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), matStruct);
-  m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m);
-  staticColliders.push({ x, z, r: w * 0.62, vis: w * Math.SQRT1_2, major: false, kind });
-}
-// Great colonnade
-for (let i = 0; i < 12; i++) {
-  const a = (i / 12) * TAU, r = 13.5;
-  addMonolith(Math.cos(a) * r, Math.sin(a) * r, 1.5, 9.5 + (i % 3) * 2.2, -a, 'column');
-  const am = a + TAU / 24, chord = 2 * r * Math.sin(TAU / 24);
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(chord + 1.2, 0.7, 1.1), matStruct);
-  beam.position.set(Math.cos(am) * r * Math.cos(TAU / 24), 9.2, Math.sin(am) * r * Math.cos(TAU / 24));
-  beam.rotation.y = -(am + Math.PI / 2);
-  scene.add(beam);
-}
-// Outer obelisks
-for (let i = 0; i < 18; i++) {
-  const a = (i / 18) * TAU + 0.17, r = 23.5 + (i % 2) * 3.5;
-  addMonolith(Math.cos(a) * r, Math.sin(a) * r, 2.2, 5.5 + (i % 4) * 3.1, -a, 'obelisk');
-}
-// Stepped dais
-const DAIS = [5.2, 4.1, 3.0];
-for (let s = 0; s < 3; s++) {
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(DAIS[s] - 0.4, DAIS[s], 0.35, 8), matFloor);
-  st.position.y = 0.175 + s * 0.35; scene.add(st);
-}
-function daisHeight(x, z) { const r = Math.hypot(x, z); return r < DAIS[2] ? 1.05 : r < DAIS[1] ? 0.7 : r < DAIS[0] ? 0.35 : 0; }
-// Sky resonance rings
-const skyRings = [];
-for (let k = 0; k < 3; k++) {
-  const tr = new THREE.Mesh(new THREE.TorusGeometry(6 + k * 5.5, 0.26, 10, 96), matStruct);
-  tr.rotation.x = Math.PI / 2; tr.position.y = 11 + k * 1.4; scene.add(tr); skyRings.push(tr);
-}
-
-// Sanctuary: two concentric basalt rings with 3 gaps each. Gaps are offset by 30°,
-// so the sanctuary is sealed (physically and acoustically) until the inner ring turns 30°.
-const WALL_R = 0.4, GAP_CHORD = 3.0;
-const RING_IN = { R: 6.6, h: 7.0, gapCenters: [30, 150, 270] };
-const RING_OUT = { R: 7.8, h: 5.0, gapCenters: [0, 120, 240] };
-const innerRingGroup = new THREE.Group(); scene.add(innerRingGroup);
-function buildRing(cfg, group, isInner) {
-  const gap = 2 * Math.asin(GAP_CHORD / 2 / cfg.R);
-  const gc = cfg.gapCenters.map(d => d * Math.PI / 180);
-  for (let k = 0; k < gc.length; k++) {
-    const a0 = gc[k] + gap / 2, a1 = gc[(k + 1) % gc.length] + (k + 1 === gc.length ? TAU : 0) - gap / 2;
-    const ext = WALL_R / cfg.R;
-    const pts = [], seg = 40;
-    for (let s = 0; s <= seg; s++) { const a = a0 - ext + (a1 - a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((cfg.R + WALL_R) * Math.cos(a), -(cfg.R + WALL_R) * Math.sin(a))); }
-    for (let s = seg; s >= 0; s--) { const a = a0 - ext + (a1 - a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((cfg.R - WALL_R) * Math.cos(a), -(cfg.R - WALL_R) * Math.sin(a))); }
-    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: cfg.h, bevelEnabled: false, curveSegments: 1 });
-    geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, matStruct);
-    group.add(mesh);
-    const n = Math.ceil(cfg.R * (a1 - a0) / 0.5) + 1;
-    for (let s = 0; s < n; s++) {
-      const a = a0 + (a1 - a0) * s / (n - 1);
-      const c = { a0: a, R: cfg.R, r: WALL_R, vis: WALL_R, major: true, kind: isInner ? 'ringIn' : 'ringOut', x: cfg.R * Math.cos(a), z: cfg.R * Math.sin(a) };
-      (isInner ? innerRing : staticColliders).push(c);
-    }
-  }
-}
-buildRing(RING_OUT, scene, false);
-buildRing(RING_IN, innerRingGroup, true);
-function setRingRotation(rot) {
-  innerRingGroup.rotation.y = rot;
-  for (const c of innerRing) { c.x = c.R * Math.cos(c.a0 - rot); c.z = c.R * Math.sin(c.a0 - rot); }
-}
-colliders = staticColliders.concat(innerRing);
-
-// ======================================================================
-// Occlusion: 64 bearings from an origin to the first collider (or perimeter)
-// ======================================================================
-const COS = new Float32Array(BINS), SIN = new Float32Array(BINS);
-for (let k = 0; k < BINS; k++) { COS[k] = Math.cos(k * STEP); SIN[k] = Math.sin(k * STEP); }
-function computeOcc(ox, oz, out, hit, list = colliders) {
-  const c2 = ox * ox + oz * oz - PERIM_R * PERIM_R;
-  for (let k = 0; k < BINS; k++) {
-    const b = ox * COS[k] + oz * SIN[k];
-    out[k] = -b + Math.sqrt(Math.max(0, b * b - c2));
-    if (hit) hit[k] = -1;
-  }
-  for (let ci = 0; ci < list.length; ci++) {
-    const c = list[ci];
-    const dx = c.x - ox, dz = c.z - oz, d = Math.hypot(dx, dz);
-    if (d <= c.r + 0.01) continue;
-    const half = Math.asin(Math.min(1, c.r / d)), th = Math.atan2(dz, dx);
-    const k0 = Math.ceil((th - half) / STEP), k1 = Math.floor((th + half) / STEP);
-    if (k0 > k1) {
-      const idx = ((Math.round(th / STEP) % BINS) + BINS) % BINS, t = d - c.r;
-      if (t < out[idx]) { out[idx] = t; if (hit) hit[idx] = ci; }
-      continue;
-    }
-    for (let k = k0; k <= k1; k++) {
-      const idx = ((k % BINS) + BINS) % BINS;
-      const b = dx * COS[idx] + dz * SIN[idx];
-      const perp2 = d * d - b * b;
-      const t = b - Math.sqrt(Math.max(0, c.r * c.r - perp2));
-      if (t > 0 && t < out[idx]) { out[idx] = t; if (hit) hit[idx] = ci; }
-    }
-  }
-}
-function occAt(occ, th) {
-  const f = ((th / STEP) % BINS + BINS) % BINS, k0 = Math.floor(f) % BINS, k1 = (k0 + 1) % BINS, fr = f - Math.floor(f);
-  return occ[k0] * (1 - fr) + occ[k1] * fr;
-}
-const hitTmp = new Int16Array(BINS);
-
-// ======================================================================
-// Wave emission
-// ======================================================================
-let gameTime = 0;
-const pending = [];
-function allocSlot(buf) {
+function allocSlot(buf, cap, now) {
   let best = 0, bestRem = Infinity;
-  for (let i = 0; i < buf.n; i++) {
-    const m = buf.meta[i], rem = m.t0 + m.life - gameTime;
-    if (rem < bestRem) { bestRem = rem; best = i; }
-  }
+  for (let i = 0; i < cap; i++) { const rem = buf.end[i] - now; if (rem < bestRem) { bestRem = rem; best = i; } }
   return best;
 }
-function emitWave(kind, o) {
-  const buf = kind === 'player' ? PW : AW;
-  const slot = allocSlot(buf), row = (kind === 'player' ? 0 : P_SLOTS) + slot;
-  const spd = o.speed ?? 12, range = o.range ?? PULSE_RANGE;
-  const m = buf.meta[slot];
-  m.t0 = gameTime; m.life = range / spd + 0.6; m.reveal = !!o.reveal; m.prevR = 0;
-  m.x = o.x; m.z = o.z; m.range = range; m.spd = spd;
-  m.dirx = o.dirx ?? 0; m.dirz = o.dirz ?? -1; m.coneCos = o.coneCos ?? -2;
-  buf.W[slot].set(o.x, o.y ?? 0.9, o.z, gameTime);
-  const col = o.color ?? [0.24, 0.95, 1.0];
-  buf.C[slot].set(col[0], col[1], col[2], o.gain ?? 1);
-  buf.S[slot].set(m.dirx, m.dirz, m.coneCos, range);
-  buf.V[slot] = spd;
-  computeOcc(o.x, o.z, m.occ, o.reflect ? hitTmp : null);
+function showWave(w) {
+  const player = w.kind === 'player', buf = player ? PW : AW;
+  const slot = allocSlot(buf, player ? P_SLOTS : QUALITY[tier].ambient, w.t0), row = (player ? 0 : P_SLOTS) + slot;
+  buf.end[slot] = w.t0 + w.life;
+  buf.W[slot].set(w.x, w.y, w.z, w.t0);
+  buf.C[slot].set(w.color[0], w.color[1], w.color[2], w.gain);
+  buf.S[slot].set(w.dirx, w.dirz, w.coneCos, w.range);
+  buf.V[slot] = w.spd;
   for (let k = 0; k < BINS; k++) {
-    const v = Math.max(0, Math.min(255, Math.round(m.occ[k] / OCC_MAX * 255)));
+    const v = Math.max(0, Math.min(255, Math.round(w.occ[k] / OCC_MAX * 255)));
     const p = (row * BINS + k) * 4; occData[p] = occData[p + 1] = occData[p + 2] = v;
   }
   occTex.needsUpdate = true;
-  if (o.reflect) scheduleReflections(m, col, o.gain ?? 1);
-  return m;
 }
-// Secondary bounce echoes off the major walls (sanctuary rings + perimeter)
-function scheduleReflections(m, col, gain) {
-  const cand = [];
-  for (let k = 0; k < BINS; k++) {
-    const t = m.occ[k], ci = hitTmp[k];
-    if (t > m.range * 0.85 || t < 1.2) continue;
-    if (ci >= 0 && !colliders[ci].major) continue;
-    if (m.coneCos > -1.5 && COS[k] * m.dirx + SIN[k] * m.dirz < m.coneCos) continue;
-    cand.push({ k, t, ci });
-  }
-  cand.sort((a, b) => a.t - b.t);
-  const picked = [];
-  for (const c of cand) {
-    if (picked.every(p => Math.min(Math.abs(p.k - c.k), BINS - Math.abs(p.k - c.k)) >= 9)) picked.push(c);
-    if (picked.length >= 3) break;
-  }
-  for (const p of picked) {
-    const dx = COS[p.k], dz = SIN[p.k];
-    const hx = m.x + dx * p.t, hz = m.z + dz * p.t;
-    let nx, nz;
-    if (p.ci < 0) { const l = Math.hypot(hx, hz); nx = -hx / l; nz = -hz / l; }
-    else { const c = colliders[p.ci]; nx = (hx - c.x) / c.r; nz = (hz - c.z) / c.r; const l = Math.hypot(nx, nz); nx /= l; nz /= l; }
-    const dn = dx * nx + dz * nz;
-    let rx = dx - 2 * dn * nx, rz = dz - 2 * dn * nz; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;
-    const delay = p.t / m.spd;
-    pending.push({ at: gameTime + delay, kind: 'ambient', o: {
-      x: hx - dx * 0.35, z: hz - dz * 0.35, y: 0.9, speed: m.spd, range: Math.max(6, (m.range - p.t) * 0.7),
-      color: [col[0] * 0.75 + 0.2, col[1] * 0.85 + 0.1, col[2] * 0.9 + 0.05], gain: gain * 0.6,
-      dirx: rx, dirz: rz, coneCos: 0.42, reveal: true } });
-    audio.sonarReturn(hx, hz, delay * 1.6, 660 + (p.k % 5) * 40);
-  }
+function clearWaves(fromAmbient = 0) {
+  for (let i = 0; i < P_SLOTS && !fromAmbient; i++) { PW.W[i].w = -1000; PW.end[i] = -1000; }
+  for (let i = fromAmbient; i < A_SLOTS; i++) { AW.W[i].w = -1000; AW.end[i] = -1000; }
 }
 
 // ======================================================================
-// Resonators (cloaked until an unoccluded wavefront crosses them)
+// Architecture: one mesh group per chamber, built from the same primitives
+// the simulation turns into colliders
 // ======================================================================
-const resonators = RES_DEFS.map((def, idx) => {
+const floor = new THREE.Mesh(new THREE.CircleGeometry(PERIM_R + 0.5, 128), matFloor);
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const perim = new THREE.Mesh(new THREE.CylinderGeometry(PERIM_R + 0.4, PERIM_R + 0.4, 4.5, 160, 1, true), matStruct);
+perim.position.y = 2.25; scene.add(perim);
+
+function arcMesh(p) {
+  const ext = WALL_R / p.R, pts = [], seg = 40;
+  for (let s = 0; s <= seg; s++) { const a = p.a0 - ext + (p.a1 - p.a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((p.R + WALL_R) * Math.cos(a), -(p.R + WALL_R) * Math.sin(a))); }
+  for (let s = seg; s >= 0; s--) { const a = p.a0 - ext + (p.a1 - p.a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((p.R - WALL_R) * Math.cos(a), -(p.R - WALL_R) * Math.sin(a))); }
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: p.h, bevelEnabled: false, curveSegments: 1 });
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, matStruct); m.position.set(p.cx, 0, p.cz);
+  return m;
+}
+const chamberViews = CHAMBERS.map(ch => {
+  const group = new THREE.Group(), turning = new THREE.Group(), sky = [];
+  group.add(turning);
+  for (const p of ch.prims) {
+    if (p.t === 'mono') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.w), matStruct);
+      m.position.set(p.x, p.h / 2, p.z); m.rotation.y = p.ry; group.add(m);
+    } else if (p.t === 'beam') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.len, 0.7, 1.1), matStruct);
+      m.position.set(p.x, p.y, p.z); m.rotation.y = p.ry; group.add(m);
+    } else if (p.t === 'wall') {
+      const dx = p.x1 - p.x0, dz = p.z1 - p.z0;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx, dz) + WALL_R * 2, p.h, WALL_R * 2), matStruct);
+      m.position.set((p.x0 + p.x1) / 2, p.h / 2, (p.z0 + p.z1) / 2); m.rotation.y = -Math.atan2(dz, dx); group.add(m);
+    } else if (p.t === 'arc') (p.turn ? turning : group).add(arcMesh(p));
+  }
+  if (ch.dais) for (let s = 0; s < 3; s++) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(DAIS_STEPS[s] - 0.4, DAIS_STEPS[s], 0.35, 8), matFloor);
+    st.position.y = 0.175 + s * 0.35; group.add(st);
+  }
+  // sky resonance rings, a different set over each chamber
+  const rings = { cloister: [[6, 11], [11.5, 12.4], [17, 13.8]], nave: [[5, 13.5], [9, 14.6]], vault: [[4.5, 10.5], [10.6, 12], [17.5, 13.2]] }[ch.key];
+  for (const [r, y] of rings) {
+    const tr = new THREE.Mesh(new THREE.TorusGeometry(r, 0.26, 10, 96), matStruct);
+    tr.rotation.x = Math.PI / 2; tr.position.y = y; group.add(tr); sky.push(tr);
+  }
+  group.visible = false; scene.add(group);
+  return { group, turning, sky };
+});
+
+// ======================================================================
+// Resonators: a pool of MAX_RES, re-placed for every chamber. They stay
+// cloaked until one of the player's own wavefronts crosses them.
+// ======================================================================
+const resViews = Array.from({ length: MAX_RES }, () => {
   const g = new THREE.Group();
-  const baseY = daisHeight(def.x, def.z);
-  g.position.set(def.x, baseY, def.z);
   const baseGeo = new THREE.CylinderGeometry(0.6, 0.85, 1.8, 6);
   const baseMat = new THREE.MeshBasicMaterial({ color: 0x2fb8d8, transparent: true, opacity: 0, depthWrite: false });
   const base = new THREE.Mesh(baseGeo, baseMat); base.position.y = 0.9; g.add(base);
@@ -728,14 +701,13 @@ const resonators = RES_DEFS.map((def, idx) => {
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 32), haloMat); halo.rotation.x = Math.PI / 2; halo.position.y = 2.45; g.add(halo);
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.22, 16, 8, 1, true), beamMat); beam.position.y = 10.4; g.add(beam);
-  scene.add(g);
-  // acoustic filament to the sanctuary apex
+  g.visible = false; scene.add(g);
+  // acoustic filament to the apex
   const FP = 28, fGeo = new THREE.BufferGeometry();
   fGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FP * 3), 3));
   const filMat = new THREE.LineBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const fil = new THREE.Line(fGeo, filMat); fil.frustumCulled = false; scene.add(fil);
-  return { idx, x: def.x, z: def.z, baseY, inner: def.inner, awakened: false, reveal: 0, echoT: idx * 0.6,
-    g, base, baseMat, edgeMat, core, coreMat, coreEdge, coreEdgeMat, halo, haloMat, beamMat, fil, filMat, FP };
+  const fil = new THREE.Line(fGeo, filMat); fil.frustumCulled = false; fil.visible = false; scene.add(fil);
+  return { g, baseMat, edgeMat, core, coreMat, coreEdgeMat, halo, haloMat, beamMat, fil, filMat, FP };
 });
 
 // ======================================================================
@@ -746,7 +718,6 @@ const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), new THREE.M
 const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.055, 8, 36), new THREE.MeshBasicMaterial({ color: 0x45e3ff }));
 pRing.rotation.x = Math.PI / 2;
 const pArrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 10), new THREE.MeshBasicMaterial({ color: 0xffd58a }));
-pArrow.rotation.x = Math.PI / 2;
 const arrowPivot = new THREE.Group(); pArrow.position.set(0, 0, -1.05); pArrow.rotation.x = -Math.PI / 2; arrowPivot.add(pArrow);
 // x-ray ghost so the player is never lost behind geometry
 const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false }));
@@ -755,223 +726,187 @@ playerGroup.add(pCore, pRing, arrowPivot, ghost);
 scene.add(playerGroup);
 
 // ======================================================================
-// Navigation grid (autopilot + reachability analysis)
+// Simulation + its event hook
 // ======================================================================
-const NAV_CELL = 0.4, NAV_MIN = -26.4, NAV_N = 133, NAV_N2 = NAV_N * NAV_N;
-const navBlocked = new Uint8Array(NAV_N2);
-function navCoord(i) { return NAV_MIN + i * NAV_CELL; }
-function navIdx(x, z) {
-  const i = Math.max(0, Math.min(NAV_N - 1, Math.round((x - NAV_MIN) / NAV_CELL)));
-  const j = Math.max(0, Math.min(NAV_N - 1, Math.round((z - NAV_MIN) / NAV_CELL)));
-  return j * NAV_N + i;
-}
-function navBuild(margin, list, out) {
-  out.fill(0);
-  for (let j = 0; j < NAV_N; j++) for (let i = 0; i < NAV_N; i++)
-    if (Math.hypot(navCoord(i), navCoord(j)) > BOUND - margin - 0.05) out[j * NAV_N + i] = 1;
-  for (const c of list) {
-    const rr = c.r + PR + margin;
-    const i0 = Math.max(0, Math.floor((c.x - rr - NAV_MIN) / NAV_CELL)), i1 = Math.min(NAV_N - 1, Math.ceil((c.x + rr - NAV_MIN) / NAV_CELL));
-    const j0 = Math.max(0, Math.floor((c.z - rr - NAV_MIN) / NAV_CELL)), j1 = Math.min(NAV_N - 1, Math.ceil((c.z + rr - NAV_MIN) / NAV_CELL));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
-      if (Math.hypot(navCoord(i) - c.x, navCoord(j) - c.z) < rr) out[j * NAV_N + i] = 1;
-  }
-}
-class Heap {
-  constructor() { this.k = []; this.p = []; }
-  get size() { return this.k.length; }
-  push(k, p) { const K = this.k, P = this.p; K.push(k); P.push(p); let i = K.length - 1;
-    while (i > 0) { const pa = (i - 1) >> 1; if (P[pa] <= P[i]) break; [K[pa], K[i]] = [K[i], K[pa]]; [P[pa], P[i]] = [P[i], P[pa]]; i = pa; } }
-  pop() { const K = this.k, P = this.p, top = K[0], tp = P[0], lk = K.pop(), lp = P.pop();
-    if (K.length) { K[0] = lk; P[0] = lp; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
-      if (l < K.length && P[l] < P[m]) m = l; if (r < K.length && P[r] < P[m]) m = r; if (m === i) break;
-      [K[m], K[i]] = [K[i], K[m]]; [P[m], P[i]] = [P[i], P[m]]; i = m; } }
-    return [top, tp]; }
-}
-const NB = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]];
-function navDijkstra(s, blocked) {
-  const dist = new Float64Array(NAV_N2).fill(Infinity), prev = new Int32Array(NAV_N2).fill(-1);
-  const h = new Heap(); dist[s] = 0; h.push(s, 0);
-  while (h.size) {
-    const [u, du] = h.pop(); if (du > dist[u]) continue;
-    const ui = u % NAV_N, uj = (u / NAV_N) | 0;
-    for (const [di, dj, w] of NB) {
-      const ni = ui + di, nj = uj + dj; if (ni < 0 || nj < 0 || ni >= NAV_N || nj >= NAV_N) continue;
-      const v = nj * NAV_N + ni; if (blocked[v]) continue;
-      if (di && dj && (blocked[uj * NAV_N + ni] || blocked[nj * NAV_N + ui])) continue;
-      const nd = du + w; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; h.push(v, nd); }
-    }
-  }
-  return { dist, prev };
-}
-function nearestFree(idx, blocked) {
-  if (!blocked[idx]) return idx;
-  const ci = idx % NAV_N, cj = (idx / NAV_N) | 0;
-  for (let r = 1; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
-    const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= NAV_N || j >= NAV_N) continue;
-    if (!blocked[j * NAV_N + i]) return j * NAV_N + i;
-  }
-  return idx;
-}
-function losClear(ax, az, bx, bz) {
-  const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.15);
-  for (let s = 0; s <= n; s++) if (navBlocked[navIdx(ax + (bx - ax) * s / n, az + (bz - az) * s / n)]) return false;
-  return true;
-}
-
-// ======================================================================
-// Game state
-// ======================================================================
-let mode = 'menu';           // menu | play | paused | shift | finale | results
-let pausedFrom = 'play';
+let paused = false, shake = 0, heartbeat = 0, veilTimer = 0, failTimer = 0;
 const keys = {};
 const joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0 };
-const S = {};
-const ap = { path: null, i: 0, repathAt: 0, pulseAt: 0, n: 0 };
-function resetGame(demo) {
-  Object.assign(S, { demo, x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, hx: 0, hz: -1, pulses: 0, awakened: 0, elapsed: 0,
-    pulseCd: 0, sweepCd: 0, stepDist: 0, shifted: false, shiftT: 0, finaleT: 0, finaleFired: 0, ringRot: 0,
-    stallMax: 0, stallCur: 0, lastProbe: { x: SPAWN.x, z: SPAWN.z, t: 0 }, shake: 0, shiftAt: null, finaleAt: null,
-    reveals: 0, lastHz: '— Hz', heartbeat: 0 });
-  for (const b of resonators) {
-    b.awakened = false; b.reveal = 0; b.echoT = b.idx * 0.6;
-    b.coreMat.color.setHex(0x9ff6ff); b.filMat.opacity = 0; b.beamMat.opacity = 0;
+const camLook = new THREE.Vector3(0, 1.2, 0);
+const camTmp = new THREE.Vector3();
+const sim = new EchoSim({ hook: onSim });
+const autopilot = new Autopilot(sim);
+const running = () => sim.mode === 'play' || sim.mode === 'shift' || sim.mode === 'transit';
+
+function humModes() {
+  const live = sim.mode !== 'menu' && sim.mode !== 'failed' && sim.mode !== 'done';
+  for (let i = 0; i < MAX_RES; i++) {
+    const b = sim.resonators[i];
+    audio.setHum(i, !b || !live ? 'off' : b.awakened ? 'awake' : b.sealed ? 'sealed' : 'sleep');
   }
-  U.uRes.value.forEach(v => { v.w = 0; });
+}
+function showChamber(index) {
+  chamberViews.forEach((v, i) => { v.group.visible = i === index; v.turning.rotation.y = 0; });
+  clearWaves();
+  resViews.forEach((v, i) => {
+    const b = sim.resonators[i];
+    v.g.visible = !!b; v.fil.visible = !!b;
+    U.uRes.value[i].set(0, 0, 0, 0);
+    if (!b) return;
+    v.g.position.set(b.x, b.baseY, b.z);
+    v.coreMat.color.setHex(0x9ff6ff); v.filMat.opacity = 0; v.beamMat.opacity = 0;
+    audio.placeHum(i, b.freq, b.x, b.z);
+  });
   U.uFinale.value = 0;
-  setRingRotation(0);
-  for (const buf of [PW, AW]) for (let i = 0; i < buf.n; i++) { buf.W[i].w = -1000; buf.meta[i].t0 = -1000; buf.meta[i].life = 0; }
-  pending.length = 0;
-  navBuild(0.2, colliders, navBlocked);
-  Object.assign(ap, { path: null, i: 0, repathAt: 0, pulseAt: gameTime + 1.6, n: 0 });
-  camLook.set(SPAWN.x, 1.2, SPAWN.z);
-  updateHud(true);
+  humModes();
+  camLook.set(sim.x, 1.2, sim.z);
+}
+function onSim(type, d) {
+  switch (type) {
+    case 'chamber':
+      showChamber(d.index);
+      // mid-run swap happens behind the veil; lift it once the new chamber is in place
+      clearTimeout(veilTimer);
+      if (sim.mode === 'transit') veilTimer = setTimeout(() => $('veil').classList.remove('on'), 450);
+      break;
+    case 'wave': showWave(d); break;
+    case 'pulse': if (d.overload) audio.dissonance(); else audio.pulse(); break;
+    case 'sweep': if (d.overload) audio.dissonance(); else audio.sweep(); break;
+    case 'overload': shake = Math.max(shake, 0.3); flashIntegrity(); break;
+    case 'sonar': audio.sonarReturn(d.x, d.z, d.delay * ECHO_SYNC, d.freq); break;
+    case 'reveal': audio.reveal(d.res.x, d.res.z, d.res.freq); break;
+    case 'awaken': {
+      const b = d.res, v = resViews[b.idx];
+      v.coreMat.color.setHex(0xffd269);
+      U.uRes.value[b.idx].set(b.x, b.baseY + 2.2, b.z, 1);
+      audio.beacon(b.freq, b.x, b.z, d.chord); audio.setHum(b.idx, 'awake');
+      break;
+    }
+    case 'whisper': showWhisper(d.text, d.gold, d.ms); break;
+    case 'low': audio.warn(); break;
+    case 'shiftStart': audio.rumble(d.duration); break;
+    case 'ring': chamberViews[sim.chamberIdx].turning.rotation.y = d.rot; break;
+    case 'shiftEnd': humModes(); break;
+    case 'transitStart': audio.rumble(d.duration); $('veil').classList.add('on'); break;
+    case 'transitEnd': $('veil').classList.remove('on'); humModes(); break;
+    case 'chord': audio.chord(d.res.freq, d.res.x, d.res.z); break;
+    case 'fail': onFail(d); break;
+    case 'done': showResults(d.summary); break;
+    default: break;
+  }
 }
 
 // ======================================================================
 // HUD + overlays
 // ======================================================================
-const hud = { res: $('res-val'), act: $('act-val'), time: $('time-val'), pulses: $('pulse-val'), pace: $('pace-val'), freq: $('freq-val') };
+const hud = { res: $('res-val'), act: $('act-val'), time: $('time-val'), pulses: $('pulse-val'), pace: $('pace-val'), freq: $('freq-val'),
+  par: $('par-label'), intVal: $('int-val'), intFill: $('int-fill'), intMeter: $('int-meter'), intChip: $('int-chip'), loadFill: $('load-fill') };
 function setText(el, v) { if (el._v !== v) { el._v = v; el.textContent = v; } }
 function fmtTime(s) { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
-function rankOf(p) { return p <= PAR_S ? 'S' : p <= PAR_A ? 'A' : 'B'; }
 function updateHud() {
-  setText(hud.res, `${S.awakened} / 7`);
-  setText(hud.act, S.shifted ? 'Act II · Sanctuary' : mode === 'shift' ? 'Topology shift' : 'Act I · Colonnade');
-  setText(hud.time, fmtTime(S.elapsed || 0));
-  setText(hud.pulses, String(S.pulses || 0));
-  setText(hud.pace, `${rankOf(S.pulses || 0)}-Rank pace${S.demo ? ' · Auto' : ''}`);
-  setText(hud.freq, S.lastHz || '— Hz');
+  const ch = sim.chamber, pct = Math.max(0, Math.ceil(sim.integrity));
+  setText(hud.res, `${sim.awakened} / ${ch.count}`);
+  setText(hud.act, sim.mode === 'shift' ? 'Topology shift' : `Chamber ${ch.numeral} · ${ch.name} · ${sim.awakenedTotal}/${TOTAL_RESONATORS}`);
+  setText(hud.time, fmtTime(sim.elapsed || 0));
+  setText(hud.pulses, String(sim.pulses || 0));
+  setText(hud.par, `Pulses · Par ${sim.parS}`);
+  setText(hud.pace, `${sim.rank}-Rank pace${sim.demo ? ' · Auto' : ''}`);
+  setText(hud.freq, sim.lastHz ? `${Math.round(sim.lastHz)} Hz` : '— Hz');
+  setText(hud.intVal, `${pct}%`);
+  if (hud.intFill._w !== pct) { hud.intFill._w = pct; hud.intFill.style.width = `${pct}%`; hud.intMeter.setAttribute('aria-valuenow', String(pct)); }
+  const state = pct < INTEGRITY.lowWarning ? 'low' : pct < 55 ? 'mid' : 'ok';
+  if (hud.intChip._s !== state) { hud.intChip._s = state; hud.intChip.dataset.state = state; }
+  const load = Math.round(Math.min(1, sim.load / INTEGRITY.loadMax) * 100);
+  if (hud.loadFill._w !== load) { hud.loadFill._w = load; hud.loadFill.style.width = `${load}%`; hud.loadFill.classList.toggle('hot', sim.load > INTEGRITY.loadLimit - INTEGRITY.loadPerPulse); }
 }
+let flashTimer = 0;
+function flashIntegrity() { hud.intChip.classList.add('hit'); clearTimeout(flashTimer); flashTimer = setTimeout(() => hud.intChip.classList.remove('hit'), 420); }
 let whisperTimer = 0;
 function showWhisper(txt, gold = false, ms = 2600) {
   const el = $('whisper'); el.textContent = txt; el.classList.toggle('gold', gold); el.classList.add('show');
   clearTimeout(whisperTimer); whisperTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
-function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch { return null; } }
-function bestText(b) { return b ? `${b.rank}-Rank · ${b.pulses} pulses · ${fmtTime(b.time)}` : '—'; }
+function loadBest() { try { const b = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); return b && 'SAB'.includes(b.rank) ? b : null; } catch { return null; } }
+function bestText(b) { return b ? `${b.rank}-Rank · ${b.pulses} pulses (par ${b.par}) · ${fmtTime(b.time)}` : '—'; }
 function refreshMenuBest() { const b = loadBest(); $('best-menu').textContent = b ? `Best record · ${bestText(b)}` : ''; }
 refreshMenuBest();
+const seedText = s => s.toString(16).toUpperCase().padStart(8, '0');
 
 // ======================================================================
-// Actions
+// Run control
 // ======================================================================
-function firePulse() {
-  if (mode !== 'play' || S.pulseCd > 0) return false;
-  S.pulseCd = 0.38; S.pulses += 1;
-  emitWave('player', { x: S.x, z: S.z, y: 0.9, speed: 12, range: PULSE_RANGE, color: [0.24, 0.95, 1.0], gain: 1, reveal: true, reflect: true });
-  audio.pulse(); updateHud();
-  return true;
-}
-function fireSweep() {
-  if (mode !== 'play' || S.sweepCd > 0 || S.pulseCd > 0) return false;
-  S.sweepCd = 1.2; S.pulseCd = 0.38; S.pulses += 3;
-  emitWave('player', { x: S.x, z: S.z, y: 0.9, speed: 9.5, range: SWEEP_RANGE, color: [1.0, 0.72, 0.28], gain: 1.25,
-    dirx: S.hx, dirz: S.hz, coneCos: Math.cos(SWEEP_HALF), reveal: true, reflect: true });
-  audio.sweep(); updateHud();
-  return true;
+function newSeed() {
+  const q = new URLSearchParams(location.search).get('seed');
+  if (q && /^[0-9a-f]{1,8}$/i.test(q)) return parseInt(q, 16) >>> 0;   // ?seed=1A2B3C4D replays a layout
+  const a = new Uint32Array(1);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else a[0] = Math.floor(Math.random() * 4294967296);
+  return a[0] >>> 0;
 }
 function start(isDemo) {
   document.activeElement?.blur();
+  clearTimeout(failTimer); clearTimeout(veilTimer);
   audio.init(); audio.resume();
-  resetGame(isDemo);
-  mode = 'play';
-  show('overlay', false); show('pause', false); show('results', false);
+  paused = false; shake = 0;
+  $('veil').classList.remove('on');
+  for (const k in keys) keys[k] = false;
+  sim.reset(newSeed(), isDemo);
+  autopilot.reset();
+  show('overlay', false); show('pause', false); show('results', false); show('failed', false);
   document.body.classList.add('playing');
-  resonators.forEach((b, i) => audio.setHum(i, b.inner ? 'sealed' : 'sleep'));
-  // free opening pulse (not counted)
-  emitWave('player', { x: S.x, z: S.z, speed: 12, range: PULSE_RANGE, reveal: true, reflect: true });
-  audio.pulse();
-  showWhisper(isDemo ? 'Autonomous acoustic mapping · 7 harmonic resonators' : 'Listen for the hum · pulse to see · fewer pulses, higher rank', false, 3200);
+  sim.start();
+  humModes();
+  updateHud();
 }
 function pauseGame() {
-  if (mode !== 'play' && mode !== 'shift') return;
-  pausedFrom = mode; mode = 'paused'; audio.suspend(); show('pause', true);
+  if (paused || !running()) return;
+  paused = true; audio.suspend(); show('pause', true);
 }
 function resumeGame() {
   document.activeElement?.blur();
-  if (mode !== 'paused') return;
-  mode = pausedFrom; audio.resume(); show('pause', false);
+  if (!paused) return;
+  paused = false; lastT = performance.now(); audio.resume(); show('pause', false);
 }
 function toMenu() {
   document.activeElement?.blur();
-  mode = 'menu'; audio.resume();
-  resonators.forEach((b, i) => audio.setHum(i, 'off'));
-  show('pause', false); show('results', false); show('overlay', true);
+  clearTimeout(failTimer); clearTimeout(veilTimer);
+  paused = false; audio.resume();
+  $('veil').classList.remove('on');
+  sim.reset(newSeed(), false);   // back to the Cloister, idle
+  humModes();
+  show('pause', false); show('results', false); show('failed', false); show('overlay', true);
   document.body.classList.remove('playing');
   refreshMenuBest();
 }
 function toggleMute() { audio.setMuted(!audio.muted); $('btn-mute').classList.toggle('off', audio.muted); $('btn-mute').textContent = audio.muted ? '✕' : '♪'; }
 
-function awaken(b) {
-  b.awakened = true; S.awakened++; b.reveal = REVEAL_TIME;
-  b.coreMat.color.setHex(0xffd269);
-  U.uRes.value[b.idx].set(b.x, b.baseY + 2.2, b.z, 1);
-  audio.beacon(b.idx, b.x, b.z); audio.setHum(b.idx, 'awake');
-  emitWave('ambient', { x: b.x, z: b.z, y: 2.2, speed: 10, range: 16, color: [1.0, 0.74, 0.30], gain: 1.1 });
-  S.lastHz = `${Math.round(SCALE[b.idx])} Hz`;
-  updateHud();
-  if (S.awakened === 7) startFinale();
-  else if (S.awakened === 4 && !S.shifted) startShift();
-  else showWhisper(`Resonator ${b.idx + 1} awakened · ${Math.round(SCALE[b.idx])} Hz · ${7 - S.awakened} remain`, true);
+function onFail({ cause, summary }) {
+  humModes(); audio.fail();
+  showWhisper('Resonance dissolved · retry', false, 3000);
+  const ch = CHAMBERS[summary.chamber];
+  $('fail-kicker').textContent = cause === 'overload' ? 'Overload dissonance' : 'Silence drift';
+  $('fail-note').textContent = cause === 'overload'
+    ? 'Too many pulses, too close together. Let each echo die before you send the next.'
+    : 'The silence took it. Keep moving toward the hum and awaken a voice: each one restores integrity.';
+  $('f-chamber').textContent = `Chamber ${ch.numeral} · ${ch.name}`;
+  $('f-res').textContent = `${summary.awakened} / ${summary.total}`;
+  $('f-time').textContent = fmtTime(summary.time);
+  $('f-pulses').textContent = String(summary.pulses);
+  failTimer = setTimeout(() => { if (sim.mode === 'failed') show('failed', true); }, 1100);
 }
-function startShift() {
-  mode = 'shift'; S.shiftT = 0; S.shiftAt = S.elapsed;
-  audio.rumble(4.2);
-  showWhisper('Topology shift · the inner colonnade turns', true, 3600);
-}
-function finishShift() {
-  S.shifted = true; mode = 'play';
-  setRingRotation(SHIFT_ANGLE);
-  navBuild(0.2, colliders, navBlocked); ap.path = null; ap.repathAt = 0;
-  resonators.forEach((b, i) => { if (b.inner && !b.awakened) { audio.setHum(i, 'sleep'); b.reveal = REVEAL_TIME; audio.reveal(b.x, b.z, SCALE[i]); } });
-  emitWave('ambient', { x: 0, z: 0, y: 1.6, speed: 11, range: 30, color: [1.0, 0.8, 0.4], gain: 1.2, reveal: true });
-  showWhisper('Act II · the sanctuary is open · three deep voices remain', true, 3600);
-  updateHud();
-}
-function startFinale() {
-  mode = 'finale'; S.finaleT = 0; S.finaleFired = 0; S.finaleAt = S.elapsed;
-  S.vx = S.vz = 0;
-  showWhisper('Cathedral awakened', true, 4000);
-}
-function showResults() {
-  mode = 'results';
-  const time = S.finaleAt, pulses = S.pulses, rank = rankOf(pulses);
-  $('r-time').textContent = fmtTime(time);
-  $('r-pulses').textContent = `${pulses} / ${PAR_S}`;
-  $('r-rank').textContent = rank;
+function showResults(sm) {
+  $('r-time').textContent = fmtTime(sm.time);
+  $('r-pulses').textContent = `${sm.pulses} / ${sm.parS}`;
+  $('r-rank').textContent = sm.rank;
+  $('r-detail').textContent = sm.chambers.map(c => `${c.name} ${c.pulses}/${c.parS}`).join(' · ') + ` · A-Rank up to ${sm.parA} · integrity ${Math.round(sm.integrity)}% · seed ${seedText(sm.seed)}`;
   let best = loadBest(), isNew = false;
-  if (!S.demo) {
-    const order = { S: 0, A: 1, B: 2 };
-    const better = !best || order[rank] < order[best.rank] || (rank === best.rank && (pulses < best.pulses || (pulses === best.pulses && time < best.time)));
-    const fewest = Math.min(pulses, best ? (best.fewest ?? best.pulses) : Infinity);
-    const merged = better ? { rank, pulses, time, fewest } : { ...best, fewest };
-    try { localStorage.setItem(BEST_KEY, JSON.stringify(merged)); } catch {}
-    isNew = better; best = merged;
+  if (!sm.demo) {
+    // Par differs per seed, so runs compare by rank, then pulses over that run's par, then time.
+    const order = { S: 0, A: 1, B: 2 }, over = sm.pulses - sm.parS;
+    const better = !best || order[sm.rank] < order[best.rank] || (sm.rank === best.rank && (over < best.over || (over === best.over && sm.time < best.time)));
+    if (better) { best = { rank: sm.rank, pulses: sm.pulses, par: sm.parS, over, time: sm.time }; isNew = true; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch {} }
   }
-  $('r-best').innerHTML = best ? `${best.rank}-Rank · ${best.pulses} pulses<br/>${fmtTime(best.time)} · fewest ${best.fewest ?? best.pulses}` : 'Autopilot run<br/>not recorded';
-  $('res-kicker').textContent = S.demo ? 'Autonomous exploration complete' : 'All seven voices sing';
+  $('r-best').innerHTML = sm.demo ? 'Autopilot run<br/>not recorded' : `${best.rank}-Rank · ${best.pulses} / ${best.par}<br/>${fmtTime(best.time)}`;
+  $('res-kicker').textContent = sm.demo ? 'Autonomous exploration complete' : 'All fifteen voices sing';
   $('res-new').classList.toggle('hide', !isNew);
   show('results', true);
 }
@@ -980,26 +915,44 @@ function showResults() {
 // Input
 // ======================================================================
 const GAME_KEYS = ['Space', 'Enter', 'Slash', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const playerCanAct = () => sim.mode === 'play' && !sim.demo && !paused;
 window.addEventListener('keydown', e => {
-  if (mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault();
+  if (sim.mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyM') { toggleMute(); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'paused') resumeGame(); else pauseGame(); return; }
-  if (mode !== 'play' || S.demo) return;
-  if (e.code === 'Space') firePulse();
-  else if (e.code === 'KeyE') fireSweep();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (paused) resumeGame(); else pauseGame(); return; }
+  if (!playerCanAct()) return;
+  if (e.code === 'Space') sim.firePulse();
+  else if (e.code === 'KeyE') sim.fireSweep();
 });
-window.addEventListener('keyup', e => { keys[e.code] = false; if (mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault(); });
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-renderer.domElement.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && !S.demo) firePulse(); });
+window.addEventListener('keyup', e => { keys[e.code] = false; if (sim.mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault(); });
+
+// Focus and visibility. Integrity drains in real time, so the run pauses whenever
+// the window loses focus or the tab is hidden, and Web Audio is suspended with it.
+let focusAt = -1e9;
+window.addEventListener('focus', () => { focusAt = performance.now(); });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pauseGame(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pauseGame(); audio.suspend(); }
+  else if (!paused) { lastT = performance.now(); audio.resume(); }
+});
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !playerCanAct()) return;
+  // The click that brings the window back into focus is not a pulse.
+  if (!document.hasFocus() || performance.now() - focusAt < 350) return;
+  // On touch-first devices the lower half of the screen has its own pulse zone.
+  if (e.pointerType === 'mouse' || !IS_TOUCH) sim.firePulse();
+});
 $('btn-play').onclick = () => start(false);
 $('btn-demo').onclick = () => start(true);
 $('btn-resume').onclick = resumeGame;
-$('btn-restart').onclick = () => start(S.demo);
+$('btn-restart').onclick = () => start(sim.demo);
 $('btn-menu-p').onclick = toMenu;
-$('btn-again').onclick = () => start(S.demo);
+$('btn-again').onclick = () => start(sim.demo);
 $('btn-menu-r').onclick = toMenu;
+$('btn-retry').onclick = () => start(sim.demo);
+$('btn-menu-f').onclick = toMenu;
 $('btn-mute').onclick = () => { document.activeElement?.blur(); toggleMute(); };
 $('btn-pause').onclick = () => { document.activeElement?.blur(); pauseGame(); };
 // touch
@@ -1018,164 +971,79 @@ $('joy-zone').addEventListener('pointermove', e => {
 });
 ['pointerup', 'pointercancel'].forEach(t => $('joy-zone').addEventListener(t, e => { if (e.pointerId === joy.id) joyReset(); }));
 function flash(id) { const el = $(id); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 140); }
-$('pulse-zone').addEventListener('pointerdown', e => { e.preventDefault(); if (!S.demo && firePulse()) flash('t-pulse'); });
-$('t-sweep').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!S.demo && fireSweep()) flash('t-sweep'); });
+$('pulse-zone').addEventListener('pointerdown', e => { e.preventDefault(); if (playerCanAct() && sim.firePulse()) flash('t-pulse'); });
+$('t-sweep').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (playerCanAct() && sim.fireSweep()) flash('t-sweep'); });
 
 // ======================================================================
-// Simulation
+// Per-frame visuals
 // ======================================================================
-function autopilotDir() {
-  if (gameTime >= ap.repathAt || !ap.path) {
-    ap.repathAt = gameTime + 1.2;
-    const s = nearestFree(navIdx(S.x, S.z), navBlocked);
-    const { dist, prev } = navDijkstra(s, navBlocked);
-    let bestT = null, bestD = Infinity;
-    for (const b of resonators) {
-      if (b.awakened) continue;
-      const t = nearestFree(navIdx(b.x, b.z), navBlocked);
-      if (dist[t] < bestD) { bestD = dist[t]; bestT = t; }
-    }
-    if (bestT === null || !isFinite(bestD)) { ap.path = null; return [0, 0]; }
-    const raw = []; for (let v = bestT; v !== -1; v = prev[v]) raw.push([navCoord(v % NAV_N), navCoord((v / NAV_N) | 0)]);
-    raw.reverse();
-    const sm = [[S.x, S.z]]; let i = 0;
-    while (i < raw.length - 1) { let j = raw.length - 1; while (j > i + 1 && !losClear(sm[sm.length - 1][0], sm[sm.length - 1][1], raw[j][0], raw[j][1])) j--; sm.push(raw[j]); i = j; }
-    ap.path = sm; ap.i = 1;
-  }
-  const p = ap.path; if (!p) return [0, 0];
-  while (ap.i < p.length - 1 && Math.hypot(p[ap.i][0] - S.x, p[ap.i][1] - S.z) < 0.7) ap.i++;
-  const w = p[Math.min(ap.i, p.length - 1)]; const dx = w[0] - S.x, dz = w[1] - S.z, d = Math.hypot(dx, dz);
-  if (gameTime >= ap.pulseAt) {
-    ap.pulseAt = gameTime + 2.6; ap.n++;
-    if (ap.n % 4 === 0) fireSweep(); else firePulse();
-  }
-  return d > 0.05 ? [dx / d, dz / d] : [0, 0];
-}
-function physics(dt, ax, az) {
-  const len = Math.hypot(ax, az);
-  if (len > 0.01) {
-    const s = Math.min(1, len);
-    ax /= len; az /= len;
-    // smart steering: if pushing head-on into a collider we touch, add a tangential bias
-    for (const c of colliders) {
-      const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz);
-      if (d < c.r + PR + 0.08 && d > 1e-4) {
-        const nx = dx / d, nz = dz / d, dn = ax * nx + az * nz;
-        if (dn < -0.55) { let tx = -nz, tz = nx; if (tx * ax + tz * az < 0) { tx = -tx; tz = -tz; } if (Math.abs(tx * ax + tz * az) < 0.05) { tx = -nz; tz = nx; } ax += tx * 0.9; az += tz * 0.9; }
-      }
-    }
-    const l2 = Math.hypot(ax, az); ax /= l2; az /= l2;
-    S.vx += ax * 30 * s * dt; S.vz += az * 30 * s * dt;
-    S.hx = ax; S.hz = az;
-  }
-  const damp = Math.pow(0.05, dt); S.vx *= damp; S.vz *= damp;
-  S.x += S.vx * dt; S.z += S.vz * dt;
-  const r = Math.hypot(S.x, S.z);
-  if (r > BOUND) { const nx = S.x / r, nz = S.z / r; S.x = nx * BOUND; S.z = nz * BOUND; const vn = S.vx * nx + S.vz * nz; if (vn > 0) { S.vx -= vn * nx; S.vz -= vn * nz; } }
-  for (let it = 0; it < 2; it++) for (const c of colliders) {
-    const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz), rr = c.r + PR;
-    if (d < rr && d > 1e-4) {
-      const nx = dx / d, nz = dz / d;
-      S.x = c.x + nx * rr; S.z = c.z + nz * rr;
-      const vn = S.vx * nx + S.vz * nz;
-      if (vn < 0) { S.vx -= vn * nx; S.vz -= vn * nz; }   // slide along the surface
-    }
-  }
-}
 function updateResonators(dt) {
-  for (const b of resonators) {
-    b.core.rotation.y += dt * (b.awakened ? 2.2 : 0.7);
-    b.halo.rotation.z -= dt * 1.2;
-    if (!b.awakened) b.reveal = Math.max(0, b.reveal - dt);
-    const vis = b.awakened ? 1 : Math.min(1, b.reveal / 1.2) * (b.reveal > 0 ? 1 : 0);
-    const flick = b.awakened ? 0.85 + 0.15 * Math.sin(gameTime * 3 + b.idx) : 1;
-    b.baseMat.opacity = vis * 0.55;
-    b.edgeMat.opacity = 0.04 + vis * 0.9;
-    b.coreEdgeMat.opacity = 0.04 + vis * 0.9;
-    b.coreMat.opacity = vis * flick;
-    b.haloMat.opacity = vis * (b.awakened ? 0.95 : 0.6);
-    b.beamMat.opacity = b.awakened ? 0.22 + 0.1 * Math.sin(gameTime * 2 + b.idx) : 0;
-    b.filMat.opacity = b.awakened ? 0.75 : 0;
+  const t = sim.time;
+  resViews.forEach((v, i) => {
+    const b = sim.resonators[i]; if (!b) return;
+    v.core.rotation.y += dt * (b.awakened ? 2.2 : 0.7);
+    v.halo.rotation.z -= dt * 1.2;
+    const vis = b.awakened ? 1 : Math.min(1, b.reveal / 1.2);
+    const flick = b.awakened ? 0.85 + 0.15 * Math.sin(t * 3 + i) : 1;
+    v.baseMat.opacity = vis * 0.55;
+    v.edgeMat.opacity = 0.04 + vis * 0.9;
+    v.coreEdgeMat.opacity = 0.04 + vis * 0.9;
+    v.coreMat.opacity = vis * flick;
+    v.haloMat.opacity = vis * (b.awakened ? 0.95 : 0.6);
+    v.beamMat.opacity = b.awakened ? 0.22 + 0.1 * Math.sin(t * 2 + i) : 0;
+    v.filMat.opacity = b.awakened ? 0.75 : 0;
     if (b.awakened) {
-      U.uRes.value[b.idx].w = 0.85 + 0.25 * Math.sin(gameTime * 2.2 + b.idx);
-      const pos = b.fil.geometry.attributes.position, sx = b.x, sy = b.baseY + 2.45, sz = b.z, ex = 0, ey = 13, ez = 0;
-      for (let k = 0; k < b.FP; k++) {
-        const t = k / (b.FP - 1), w = Math.sin(t * Math.PI) * 0.6 * Math.sin(t * 9 - gameTime * 4 + b.idx);
-        pos.setXYZ(k, sx + (ex - sx) * t + w * (sz - ez) * 0.05, sy + (ey - sy) * t + Math.sin(t * Math.PI) * 4, sz + (ez - sz) * t - w * (sx - ex) * 0.05);
+      U.uRes.value[i].w = 0.85 + 0.25 * Math.sin(t * 2.2 + i);
+      const pos = v.fil.geometry.attributes.position, sx = b.x, sy = b.baseY + 2.45, sz = b.z, ey = 13;
+      for (let k = 0; k < v.FP; k++) {
+        const f = k / (v.FP - 1), w = Math.sin(f * Math.PI) * 0.6 * Math.sin(f * 9 - t * 4 + i);
+        pos.setXYZ(k, sx - sx * f + w * sz * 0.05, sy + (ey - sy) * f + Math.sin(f * Math.PI) * 4, sz - sz * f - w * sx * 0.05);
       }
       pos.needsUpdate = true;
-      if (mode === 'play') { b.echoT += dt; if (b.echoT > 4.2) { b.echoT = 0; emitWave('ambient', { x: b.x, z: b.z, y: 2.2, speed: 9, range: 12, color: [1.0, 0.68, 0.25], gain: 0.75 }); } }
     }
-  }
+  });
 }
-function checkReveals() {
-  for (const buf of [PW, AW]) for (let i = 0; i < buf.n; i++) {
-    const m = buf.meta[i]; if (!m.reveal) continue;
-    const R = (gameTime - m.t0) * m.spd;
-    if (R <= 0 || m.prevR > m.range) continue;
-    for (const b of resonators) {
-      if (b.awakened) continue;
-      const dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz);
-      if (d <= m.prevR || d > R || d > m.range) continue;
-      if (m.coneCos > -1.5 && d > 1.5 && (dx * m.dirx + dz * m.dirz) / d < m.coneCos) continue;
-      if (d > occAt(m.occ, Math.atan2(dz, dx)) + 0.9) continue; // in an acoustic shadow
-      if (b.reveal < 0.5) audio.reveal(b.x, b.z, SCALE[b.idx]);
-      b.reveal = REVEAL_TIME; S.reveals++;
-    }
-    m.prevR = R;
-  }
-}
-const camLook = new THREE.Vector3(SPAWN.x, 1.2, SPAWN.z);
-const camTmp = new THREE.Vector3();
 function updateCamera(dt) {
-  const narrow = camera.aspect < 1;
-  let k = 1 - Math.exp(-dt * 3.2);
-  if (mode === 'finale' || mode === 'results') {
-    camTmp.set(Math.sin(gameTime * 0.08) * 8, narrow ? 72 : 58, narrow ? 34 : 28);
+  const narrow = camera.aspect < 1, k = 1 - Math.exp(-dt * 3.2);
+  if (sim.mode === 'finale' || sim.mode === 'done') {
+    camTmp.set(Math.sin(sim.time * 0.08) * 8, narrow ? 72 : 58, narrow ? 34 : 28);
     camera.position.lerp(camTmp, 1 - Math.exp(-dt * 0.9));
     camLook.lerp(camTmp.set(0, 0, 0), 1 - Math.exp(-dt * 1.2));
   } else {
-    const shiftLift = mode === 'shift' ? Math.sin(Math.min(1, S.shiftT / 4) * Math.PI) * 14 : 0;
-    camTmp.set(S.x + Math.sin(gameTime * 0.18) * 1.5, (narrow ? 24 : 18) + shiftLift, S.z + (narrow ? 12 : 12.5) + shiftLift * 0.6);
+    const lift = sim.mode === 'shift' ? Math.sin(Math.min(1, sim.shiftT / 4) * Math.PI) * 14 : sim.mode === 'failed' ? 6 : 0;
+    camTmp.set(sim.x + Math.sin(sim.time * 0.18) * 1.5, (narrow ? 24 : 18) + lift, sim.z + (narrow ? 12 : 12.5) + lift * 0.6);
     camera.position.lerp(camTmp, k);
-    camLook.lerp(camTmp.set(S.x, 1.2, S.z - 1.0), k);
-    if (S.shake > 0) { camera.position.x += (Math.random() - 0.5) * S.shake; camera.position.y += (Math.random() - 0.5) * S.shake; }
+    camLook.lerp(camTmp.set(sim.x, 1.2, sim.z - 1.0), k);
+    if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; }
   }
   camera.lookAt(camLook);
   U.uCam.value.copy(camera.position);
 }
 
+// Adaptive quality: if frames stay slower than about 42 fps, drop a tier.
+let slowFor = 0, warm = 0;
+function watchFrameTime(dt) {
+  warm += dt;
+  if (warm < 2.5 || tier >= QUALITY.length - 1) return;
+  slowFor = dt > 0.024 ? slowFor + dt : Math.max(0, slowFor - dt * 2);
+  if (slowFor < 1.5) return;
+  tier++; slowFor = 0; warm = 0;
+  renderer.setPixelRatio(Math.min(DEVICE_DPR, QUALITY[tier].dpr));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  U.uAmbientCap.value = QUALITY[tier].ambient;
+  clearWaves(QUALITY[tier].ambient);   // retire the ambient slots above the new cap
+}
+
 let lastT = performance.now();
-const SUB = 1 / 60;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  if (mode === 'paused') { renderer.render(scene, camera); return; }
-  gameTime += dt; U.uTime.value = gameTime;
-  for (let i = pending.length - 1; i >= 0; i--) if (pending[i].at <= gameTime) { const p = pending.splice(i, 1)[0]; emitWave(p.kind, p.o); }
-  skyRings.forEach((r, i) => { r.rotation.z += dt * (0.12 + i * 0.06) * (i % 2 ? 1 : -1); });
+  const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000)); lastT = now;
+  if (paused) { renderer.render(scene, camera); return; }
+  watchFrameTime(dt);
 
-  if (mode === 'menu') {
-    S.heartbeat = (S.heartbeat || 0) + dt;
-    if (S.heartbeat > 2.2) {
-      S.heartbeat = 0; const a = gameTime * 0.37;
-      emitWave('ambient', { x: Math.cos(a) * 17, z: Math.sin(a) * 17, speed: 12, range: 34, gain: 1 });
-    }
-    U.uLosFade.value = 0;
-    camera.position.set(Math.sin(gameTime * 0.2) * 24, 18, Math.cos(gameTime * 0.2) * 24);
-    camLook.set(0, 2, 0); camera.lookAt(camLook);
-    U.uPlayer.value.set(0, -50, 0); playerGroup.visible = false;
-    updateResonators(dt);
-    renderer.render(scene, camera); return;
-  }
-  playerGroup.visible = true;
-  U.uLosFade.value = (mode === 'finale' || mode === 'results') ? Math.max(0, U.uLosFade.value - dt) : 1;
-
-  S.pulseCd = Math.max(0, S.pulseCd - dt); S.sweepCd = Math.max(0, S.sweepCd - dt);
   let ax = 0, az = 0;
-  if (mode === 'play') {
-    S.elapsed += dt;
-    if (S.demo) [ax, az] = autopilotDir();
+  if (sim.mode === 'play') {
+    if (sim.demo) [ax, az] = autopilot.drive();
     else {
       if (keys.KeyW || keys.ArrowUp) az -= 1;
       if (keys.KeyS || keys.ArrowDown) az += 1;
@@ -1183,52 +1051,39 @@ function frame(now) {
       if (keys.KeyD || keys.ArrowRight) ax += 1;
       if (joy.active && Math.hypot(joy.x, joy.y) > 0.15) { ax = joy.x; az = joy.y; }
     }
-  } else if (mode === 'shift') {
-    S.elapsed += dt;
-    S.shiftT += dt;
-    const p = Math.min(1, Math.max(0, (S.shiftT - 0.4) / 3.2)), e = p * p * (3 - 2 * p);
-    S.ringRot = e * SHIFT_ANGLE; setRingRotation(S.ringRot);
-    S.shake = S.shiftT < 3.8 ? 0.22 * Math.sin(Math.min(1, S.shiftT / 3.8) * Math.PI) : 0;
-    if (Math.floor(S.shiftT / 0.7) !== Math.floor((S.shiftT - dt) / 0.7)) emitWave('ambient', { x: 0, z: 0, y: 3, speed: 13, range: 20, color: [0.9, 0.75, 0.5], gain: 0.9 });
-    if (S.shiftT > 4.2) { S.shake = 0; finishShift(); }
-  } else if (mode === 'finale') {
-    S.finaleT += dt;
-    U.uFinale.value = Math.min(1, Math.max(0, (S.finaleT - 0.4) / 4));
-    while (S.finaleFired < 7 && S.finaleT >= 0.5 + S.finaleFired * 0.55) {
-      const b = resonators[S.finaleFired];
-      audio.chord(b.idx, b.x, b.z);
-      emitWave('ambient', { x: b.x, z: b.z, y: 2.4, speed: 14, range: 46, color: S.finaleFired % 2 ? [0.24, 0.95, 1.0] : [1.0, 0.78, 0.32], gain: 1.3 });
-      S.finaleFired++;
-    }
-    if (S.finaleT > 7.2 && mode === 'finale') showResults();
   }
-  // fixed sub-steps keep collision stable at low frame rates
-  let rem = dt; while (rem > 1e-6) { const h = Math.min(SUB, rem); physics(h, ax, az); rem -= h; }
+  sim.step(dt, ax, az);
+  U.uTime.value = sim.time;
+  for (const v of chamberViews) if (v.group.visible) v.sky.forEach((r, i) => { r.rotation.z += dt * (0.12 + i * 0.06) * (i % 2 ? 1 : -1); });
 
-  if (mode === 'play' && S.demo) {
-    if (S.elapsed - S.lastProbe.t >= 1) {
-      const moved = Math.hypot(S.x - S.lastProbe.x, S.z - S.lastProbe.z);
-      S.stallCur = moved < 0.35 ? S.stallCur + (S.elapsed - S.lastProbe.t) : 0;
-      S.stallMax = Math.max(S.stallMax, S.stallCur);
-      S.lastProbe = { x: S.x, z: S.z, t: S.elapsed };
+  if (sim.mode === 'menu') {
+    heartbeat += dt;
+    if (heartbeat > 2.2) {
+      heartbeat = 0; const a = sim.time * 0.37;
+      sim.emitWave('ambient', { x: Math.cos(a) * 17, z: Math.sin(a) * 17, speed: 12, range: 34, gain: 1 });
     }
+    U.uLosFade.value = 0;
+    camera.position.set(Math.sin(sim.time * 0.2) * 24, 18, Math.cos(sim.time * 0.2) * 24);
+    camLook.set(0, 2, 0); camera.lookAt(camLook);
+    U.uPlayer.value.set(0, -50, 0); playerGroup.visible = false;
+    updateResonators(dt);
+    renderer.render(scene, camera); return;
   }
-  const sp = Math.hypot(S.vx, S.vz);
-  S.stepDist += sp * dt;
-  if (S.stepDist > 3.4) { S.stepDist = 0; emitWave('ambient', { x: S.x, z: S.z, y: 0.4, speed: 10, range: 6, color: [0.35, 0.75, 1.0], gain: 0.5 }); }
+  playerGroup.visible = true;
+  const ending = sim.mode === 'finale' || sim.mode === 'done';
+  U.uLosFade.value = ending ? Math.max(0, U.uLosFade.value - dt) : 1;
+  if (sim.mode === 'finale') U.uFinale.value = Math.min(1, Math.max(0, (sim.finaleT - 0.4) / 4));
+  if (sim.mode === 'shift') shake = sim.shiftT < 3.8 ? 0.22 * Math.sin(Math.min(1, sim.shiftT / 3.8) * Math.PI) : 0;
+  else shake = Math.max(0, shake - dt * 0.9);
 
-  const py = 0.95 + daisHeight(S.x, S.z) + Math.sin(gameTime * 4) * 0.12;
-  playerGroup.position.set(S.x, py, S.z);
+  const py = 0.95 + daisHeight(sim.chamber, sim.x, sim.z) + Math.sin(sim.time * 4) * 0.12;
+  playerGroup.position.set(sim.x, py, sim.z);
   pRing.rotation.z += dt * 1.8;
-  arrowPivot.rotation.y = Math.atan2(-S.hx, -S.hz);
-  U.uPlayer.value.set(S.x, py, S.z);
-  audio.listener(S.x, S.z);
+  arrowPivot.rotation.y = Math.atan2(-sim.hx, -sim.hz);
+  U.uPlayer.value.set(sim.x, py, sim.z);
+  audio.listener(sim.x, sim.z);
 
   updateResonators(dt);
-  checkReveals();
-  if (mode === 'play') {
-    for (const b of resonators) if (!b.awakened && Math.hypot(S.x - b.x, S.z - b.z) < 2.2) { awaken(b); if (mode !== 'play') break; }
-  }
   updateCamera(dt);
   updateHud();
   renderer.render(scene, camera);
@@ -1236,43 +1091,10 @@ function frame(now) {
 
 window.addEventListener('resize', () => { fitCamera(52, 1.0); renderer.setSize(window.innerWidth, window.innerHeight); });
 
-// ======================================================================
-// Introspection hook for automated verification
-// ======================================================================
-function collidersAt(rot) {
-  return staticColliders.concat(innerRing.map(c => ({ ...c, x: c.R * Math.cos(c.a0 - rot), z: c.R * Math.sin(c.a0 - rot) })));
-}
-window.__echo = {
-  get mode() { return mode; },
-  get gameTime() { return gameTime; },
-  get state() { return { ...S, mode, ringRot: S.ringRot }; },
-  resonators: () => resonators.map(b => ({ idx: b.idx, x: b.x, z: b.z, inner: b.inner, awakened: b.awakened, reveal: +b.reveal.toFixed(2), opacity: +b.coreMat.opacity.toFixed(3) })),
-  waveSlots: () => ({ player: PW.meta.map(m => +(m.t0 + m.life - gameTime).toFixed(2)), ambient: AW.meta.map(m => +(m.t0 + m.life - gameTime).toFixed(2)) }),
-  occlusionAt(x, z) { const o = new Float32Array(BINS); computeOcc(x, z, o, null); return Array.from(o, v => +v.toFixed(2)); },
-  analyze(rot) {
-    const list = collidersAt(rot), blocked = new Uint8Array(NAV_N2);
-    navBuild(0, list, blocked);
-    const { dist } = navDijkstra(navIdx(SPAWN.x, SPAWN.z), blocked);
-    const res = RES_DEFS.map((r, i) => {
-      let reach = false;
-      for (let j = 0; j < NAV_N && !reach; j++) for (let k = 0; k < NAV_N; k++) {
-        const v = j * NAV_N + k; if (!isFinite(dist[v])) continue;
-        if (Math.hypot(navCoord(k) - r.x, navCoord(j) - r.z) < 2.0) { reach = true; break; }
-      }
-      let minClear = Infinity, nearest = null;
-      for (const c of list) { const cl = Math.hypot(c.x - r.x, c.z - r.z) - c.vis - 0.85; if (cl < minClear) { minClear = cl; nearest = c.kind; } }
-      return { idx: i + 1, x: r.x, z: r.z, inner: r.inner, reachable: reach, clearance: +minClear.toFixed(2), nearest };
-    });
-    const spawnClear = Math.min(...list.map(c => Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z) - c.r - PR));
-    return { res, spawnClear: +spawnClear.toFixed(2) };
-  },
-};
-
+sim.reset(newSeed(), false);   // builds the Cloister behind the title card
+updateHud();
 requestAnimationFrame(frame);
-resetGame(false);
-mode = 'menu';
-const params = new URLSearchParams(location.search);
-if (params.get('demo') === '1') start(true);
+if (new URLSearchParams(location.search).get('demo') === '1') start(true);
 </script>
 </body>
 </html>
