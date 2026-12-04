@@ -2,440 +2,1275 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>ECHO TOPOLOGY — Acoustic Echolocation Architecture</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover"/>
+<title>ECHO TOPOLOGY — Acoustic Echolocation Cathedral</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#020308;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#dff7ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#020308;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#dff7ff;touch-action:none;overscroll-behavior:none}
 #canvas-wrap{position:fixed;inset:0}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:22px 28px}
-.top-bar{display:flex;justify-content:space-between;align-items:flex-start}
-.chip{background:rgba(4,9,18,0.72);backdrop-filter:blur(10px);border:1px solid rgba(56,242,255,0.28);border-radius:10px;padding:10px 18px}
-.kicker{font-size:10px;letter-spacing:2.6px;text-transform:uppercase;color:#45e3ff;font-weight:700}
-.big{font-size:26px;font-weight:800;letter-spacing:1.2px;color:#ffffff;font-variant-numeric:tabular-nums;margin-top:2px}
-#whisper{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);font-size:16px;letter-spacing:3px;text-transform:uppercase;color:#9cf4ff;text-shadow:0 0 22px rgba(69,227,255,0.85);opacity:0;transition:opacity 0.5s;pointer-events:none;text-align:center}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:13;display:flex;flex-direction:column;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) 22px max(16px,env(safe-area-inset-bottom));opacity:0;transition:opacity .4s}
+body.playing #hud{opacity:1}
+.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.chip{background:rgba(4,9,18,0.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(56,242,255,0.28);border-radius:10px;padding:9px 16px;min-width:0}
+.kicker{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#45e3ff;font-weight:700;white-space:nowrap}
+.big{font-size:25px;font-weight:800;letter-spacing:1px;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.small{font-size:10px;letter-spacing:1.6px;color:#8cb7cc;margin-top:3px;text-transform:uppercase;white-space:nowrap}
+.mid{text-align:center}
+.right{text-align:right}
+.right-col{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.icon-row{display:flex;gap:8px}
+.icon-btn{pointer-events:auto;cursor:pointer;width:40px;height:40px;border-radius:10px;border:1px solid rgba(69,227,255,.4);background:rgba(4,12,24,.78);color:#dff7ff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.icon-btn.off{color:#ff7a7a;border-color:rgba(255,122,122,.5)}
+#whisper{position:fixed;z-index:11;bottom:90px;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:3px;text-transform:uppercase;color:#9cf4ff;text-shadow:0 0 22px rgba(69,227,255,.85);opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;width:min(92vw,900px)}
 #whisper.show{opacity:1}
-.bottom-bar{display:flex;justify-content:space-between;align-items:flex-end}
-.hint{background:rgba(4,9,18,0.68);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 16px;font-size:11px;color:#8cb7cc;letter-spacing:0.8px}
+#whisper.gold{color:#ffd58a;text-shadow:0 0 24px rgba(255,184,77,.9)}
+.bottom-bar{display:flex;justify-content:center;align-items:flex-end}
+.hint{background:rgba(4,9,18,.68);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 16px;font-size:11px;color:#8cb7cc;letter-spacing:.8px;text-align:center}
 .hint b{color:#e6fbff}
-#overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(5,16,28,0.58),rgba(1,2,6,0.95));backdrop-filter:blur(8px);transition:opacity 0.45s}
-#overlay.hidden{opacity:0;pointer-events:none}
-.card{max-width:610px;width:92%;text-align:center;background:rgba(5,10,20,0.88);border:1px solid rgba(69,227,255,0.35);border-radius:18px;padding:40px 36px;box-shadow:0 24px 80px rgba(0,0,0,0.8)}
-h1{font-size:44px;font-weight:900;letter-spacing:4px;background:linear-gradient(120deg,#ffffff 10%,#45e3ff 55%,#ffb84d 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0 14px}
-.sub{font-size:14px;line-height:1.68;color:#9bbbd0;margin-bottom:26px}
-.cta-row{display:flex;gap:12px;justify-content:center}
-.btn{pointer-events:auto;cursor:pointer;border:1px solid rgba(69,227,255,0.45);background:rgba(10,22,40,0.88);color:#e6fbff;border-radius:10px;padding:13px 24px;font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;transition:transform 0.14s}
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(5,16,28,.58),rgba(1,2,6,.95));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .35s;overflow-y:auto;padding:16px 0}
+.overlay.hidden,#overlay.hidden{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.card{max-width:640px;width:92%;text-align:center;background:rgba(5,10,20,.9);border:1px solid rgba(69,227,255,.35);border-radius:18px;padding:36px 34px;box-shadow:0 24px 80px rgba(0,0,0,.8);margin:auto}
+h1{font-size:44px;font-weight:900;letter-spacing:4px;background:linear-gradient(120deg,#fff 10%,#45e3ff 55%,#ffb84d 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0 14px}
+h2{font-size:30px;font-weight:900;letter-spacing:3px;background:linear-gradient(120deg,#fff 5%,#ffd58a 50%,#45e3ff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin:8px 0 18px}
+.sub{font-size:14px;line-height:1.65;color:#9bbbd0;margin-bottom:18px}
+.controls{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;font-size:11.5px;color:#8cb7cc;letter-spacing:.6px;margin:0 auto 22px;max-width:470px;text-align:left}
+.controls b{color:#e6fbff}
+.cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{pointer-events:auto;cursor:pointer;border:1px solid rgba(69,227,255,.45);background:rgba(10,22,40,.88);color:#e6fbff;border-radius:10px;padding:13px 24px;font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;transition:transform .14s}
 .btn:hover{transform:translateY(-2px)}
-.btn.primary{background:linear-gradient(135deg,#3cf2ff,#0084ff);color:#03111f;border:none;box-shadow:0 10px 28px rgba(60,242,255,0.35)}
-.credits{margin-top:20px;font-size:11px;color:#5f7c91;letter-spacing:1px}
+.btn.primary{background:linear-gradient(135deg,#3cf2ff,#0084ff);color:#03111f;border:none;box-shadow:0 10px 28px rgba(60,242,255,.35)}
+.btn.gold{background:linear-gradient(135deg,#ffd58a,#ff9f2e);color:#1a0e00;border:none;box-shadow:0 10px 28px rgba(255,184,77,.35)}
+.credits{margin-top:18px;font-size:11px;color:#5f7c91;letter-spacing:1px}
+.best-line{margin-top:14px;font-size:11px;letter-spacing:1.6px;color:#ffd58a;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:22px}
+.stat{background:rgba(10,22,40,.7);border:1px solid rgba(69,227,255,.2);border-radius:12px;padding:12px 10px}
+.stat .v{font-size:24px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;margin-top:4px}
+.stat.rank .v{font-size:44px;line-height:1;background:linear-gradient(120deg,#ffd58a,#45e3ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:20px;background:rgba(255,184,77,.18);border:1px solid rgba(255,184,77,.6);color:#ffd58a;font-size:11px;font-weight:800;letter-spacing:2px}
+.badge.hide{display:none}
+#touch-ui{position:fixed;inset:0;z-index:12;display:none;pointer-events:none}
+body.touch.playing #touch-ui{display:block}
+#joy-zone{position:absolute;left:0;bottom:0;width:50%;height:64%;touch-action:none;pointer-events:auto}
+#pulse-zone{position:absolute;right:0;bottom:0;width:50%;height:64%;touch-action:none;pointer-events:auto}
+#joy-base{position:absolute;left:26px;bottom:max(34px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;border:2px solid rgba(69,227,255,.45);background:radial-gradient(circle,rgba(69,227,255,.08),rgba(4,12,24,.45));pointer-events:none}
+#joy-knob{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e9fdff,#3cc8ff 60%,#0a5a88);box-shadow:0 0 22px rgba(69,227,255,.6)}
+.t-btn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:1.4px;font-size:12px;text-align:center;touch-action:none;pointer-events:auto}
+#t-pulse{right:22px;bottom:max(34px,env(safe-area-inset-bottom));width:104px;height:104px;background:radial-gradient(circle,rgba(69,227,255,.35),rgba(4,12,24,.6));border:2px solid rgba(69,227,255,.7);color:#e9fdff;pointer-events:none}
+#t-sweep{right:136px;bottom:calc(max(34px,env(safe-area-inset-bottom)) + 66px);width:74px;height:74px;background:radial-gradient(circle,rgba(255,184,77,.38),rgba(24,12,4,.6));border:2px solid rgba(255,184,77,.75);color:#ffe2ad;font-size:10.5px}
+#t-pulse.flash,#t-sweep.flash{transform:scale(.92);filter:brightness(1.6)}
+@media (max-width:700px){
+  #hud{padding:max(10px,env(safe-area-inset-top)) 10px 10px}
+  .top-bar{gap:6px}
+  .chip{padding:6px 9px;border-radius:9px}
+  .kicker{font-size:8px;letter-spacing:1.3px}
+  .big{font-size:17px}
+  .small{font-size:8px;letter-spacing:1px}
+  .icon-btn{width:34px;height:34px;font-size:13px}
+  .hint{display:none}
+  #whisper{top:150px;bottom:auto;font-size:11.5px;letter-spacing:1.8px}
+  h1{font-size:30px;letter-spacing:2.5px}
+  h2{font-size:22px}
+  .card{padding:24px 16px}
+  .sub{font-size:12.5px;line-height:1.55}
+  .controls{grid-template-columns:1fr;font-size:11px}
+  .stat .v{font-size:19px}
+  .stat.rank .v{font-size:36px}
+  .btn{padding:12px 18px;font-size:12px}
+}
+body.touch .hint{display:none}
+body.touch .desk-only{display:none}
+body:not(.touch) .touch-only{display:none}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"></div>
-<div id="whisper">EMIT A SONAR PULSE TO REVEAL THE CATHEDRAL</div>
+<div id="whisper"></div>
 <div id="hud">
   <div class="top-bar">
     <div class="chip">
-      <div class="kicker">ACOUSTIC RESONATORS AWAKENED</div>
-      <div class="big" id="beacon-val">0 / 7</div>
+      <div class="kicker">Resonators</div>
+      <div class="big" id="res-val">0 / 7</div>
+      <div class="small" id="act-val">Act I · Colonnade</div>
     </div>
-    <div class="chip" style="text-align:right">
-      <div class="kicker">HARMONIC FREQUENCY</div>
-      <div class="big" id="freq-val" style="color:#ffb84d">220 Hz</div>
+    <div class="chip mid">
+      <div class="kicker">Time</div>
+      <div class="big" id="time-val">0:00.0</div>
+      <div class="small" id="freq-val">— Hz</div>
+    </div>
+    <div class="right-col">
+      <div class="chip right">
+        <div class="kicker">Pulses · Par 14</div>
+        <div class="big" id="pulse-val">0</div>
+        <div class="small" id="pace-val">S-Rank pace</div>
+      </div>
+      <div class="icon-row">
+        <button class="icon-btn" id="btn-mute" title="Mute (M)" aria-label="Mute">♪</button>
+        <button class="icon-btn" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause">❚❚</button>
+      </div>
     </div>
   </div>
   <div class="bottom-bar">
-    <div class="hint"><b>WASD / Arrows</b> Glide &nbsp;·&nbsp; <b>Space / Click</b> Emit Echolocation Wave &nbsp;·&nbsp; <b>E</b> Deep Harmonic Sweep</div>
-    <div class="chip" style="font-size:11px;letter-spacing:1.5px;color:#8cb7cc">PULSES <b id="pulse-val" style="color:#45e3ff">0</b></div>
+    <div class="hint"><b>WASD / Arrows</b> Glide · <b>Space / Click</b> Pulse (1) · <b>E</b> Directional Sweep (3) · <b>P / Esc</b> Pause · <b>M</b> Mute · Listen: sleeping resonators hum in 3D</div>
   </div>
 </div>
 
-<div id="overlay">
+<div id="touch-ui">
+  <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+  <div id="pulse-zone"><div class="t-btn" id="t-pulse">TAP<br/>PULSE</div></div>
+  <div class="t-btn" id="t-sweep">SWEEP<br/>−3</div>
+</div>
+
+<div id="overlay" class="overlay">
   <div class="card">
-    <div class="kicker">CHROMA AWARDS SEASON 2 · EXPERIMENTAL &amp; OPEN FORMAT</div>
+    <div class="kicker">Chroma Awards Season 2 · Experimental &amp; Open Format</div>
     <h1>ECHO TOPOLOGY</h1>
-    <p class="sub">Navigate an unlit brutalist acoustic cathedral using real-time GPU echolocation shaders. Every pulse radiates a 3D spherical soundwave that paints monolithic arches, stairs, and monoliths in luminous topographic contour rings before dissolving back into silence. Awaken all 7 harmonic resonators to complete the chord.</p>
+    <p class="sub">An unlit basalt cathedral that exists only as sound. Every pulse is a real wavefront: columns cast acoustic shadows, major walls throw back secondary echoes, and seven sleeping resonators stay invisible until an unblocked wave crosses them. Find them by ear through their 3D hum, open the sealed sanctuary, and awaken the full chord in as few pulses as you can.</p>
+    <div class="controls">
+      <div class="desk-only"><b>WASD / Arrows</b> glide</div>
+      <div class="desk-only"><b>Space / Click</b> pulse (costs 1)</div>
+      <div class="desk-only"><b>E</b> 70° directional sweep, 2.2× range (costs 3)</div>
+      <div class="desk-only"><b>P / Esc</b> pause · <b>M</b> mute</div>
+      <div class="touch-only"><b>Left thumb</b> joystick glide</div>
+      <div class="touch-only"><b>Right side tap</b> pulse (costs 1)</div>
+      <div class="touch-only"><b>SWEEP</b> directional sweep (costs 3)</div>
+      <div><b>Par</b> S ≤ 14 · A ≤ 22 pulses · headphones advised</div>
+    </div>
     <div class="cta-row">
       <button class="btn primary" id="btn-play">Enter Silence</button>
       <button class="btn" id="btn-demo">Autonomous Exploration</button>
     </div>
-    <div class="credits">Created by Mevlana Yalçın · Custom WebGL2 GLSL Acoustic Ray-Wave Shader + Spatial WebAudio</div>
+    <div class="best-line" id="best-menu"></div>
+    <div class="credits">Created by Mevlana Yalçın · WebGL2 GLSL acoustic shadow shader · Web Audio HRTF + convolution reverb</div>
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
-  }
-}
-</script>
-<script type="module">
-import * as THREE from 'three';
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">The cathedral holds its breath</div>
+    <h2>PAUSED</h2>
+    <div class="cta-row">
+      <button class="btn primary" id="btn-resume">Resume</button>
+      <button class="btn" id="btn-restart">Restart</button>
+      <button class="btn" id="btn-menu-p">Main Menu</button>
+    </div>
+  </div>
+</div>
 
-// === Spatial Harmonic Acoustic Synth ===
+<div id="results" class="overlay hidden">
+  <div class="card">
+    <div class="kicker" id="res-kicker">All seven voices sing</div>
+    <h2>CATHEDRAL AWAKENED</h2>
+    <div class="badge hide" id="res-new">NEW RECORD</div>
+    <div class="stats">
+      <div class="stat"><div class="kicker">Time</div><div class="v" id="r-time">0:00.0</div></div>
+      <div class="stat"><div class="kicker">Pulses / Par</div><div class="v" id="r-pulses">0 / 14</div></div>
+      <div class="stat rank"><div class="kicker">Rank</div><div class="v" id="r-rank">S</div></div>
+      <div class="stat"><div class="kicker">Best Record</div><div class="v" id="r-best" style="font-size:16px;line-height:1.5">—</div></div>
+    </div>
+    <div class="cta-row">
+      <button class="btn gold" id="btn-again">Play Again</button>
+      <button class="btn" id="btn-menu-r">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const PR = 0.55;               // player collision radius
+const BOUND = 26;              // walkable radius
+const PERIM_R = 29.5;          // acoustic perimeter wall
+const BINS = 64, P_SLOTS = 8, A_SLOTS = 12, ROWS = P_SLOTS + A_SLOTS, OCC_MAX = 80;
+const STEP = TAU / BINS;
+const PAR_S = 14, PAR_A = 22;
+const PULSE_RANGE = 24, SWEEP_RANGE = PULSE_RANGE * 2.2, SWEEP_HALF = 35 * Math.PI / 180;
+const SPAWN = { x: 2.5, z: 18.0 };
+const SHIFT_ANGLE = Math.PI / 6; // 30°
+const REVEAL_TIME = 3.8;
+const SCALE = [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window) || window.innerWidth <= 700;
+if (IS_TOUCH) document.body.classList.add('touch');
+const BEST_KEY = 'echoTopology.best.v2';
+
+// ======================================================================
+// Spatial audio: HRTF panners + procedural cathedral convolution reverb
+// ======================================================================
 class EchoAudio {
-  constructor() { this.ctx = null; }
+  constructor() { this.ctx = null; this.muted = false; this.hums = []; }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.25;
-    this.master.connect(this.ctx.destination);
+    const ctx = this.ctx = new AC();
+    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.85;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5;
+    this.master.connect(comp); comp.connect(ctx.destination);
+    this.dry = ctx.createGain(); this.dry.connect(this.master);
+    this.convolver = ctx.createConvolver(); this.convolver.buffer = this.makeIR(3.8);
+    this.wet = ctx.createGain(); this.wet.gain.value = 0.6;
+    this.convolver.connect(this.wet); this.wet.connect(this.master);
+    this.send = ctx.createGain(); this.send.connect(this.convolver);
+    this.buildHums();
   }
-  ping(freq=440, dur=1.4, vol=0.22) {
+  makeIR(sec) {
+    const ctx = this.ctx, rate = ctx.sampleRate, len = Math.floor(rate * sec);
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3.6) * Math.min(1, i / (rate * 0.004));
+      }
+      // early reflections off the colonnade, slightly decorrelated per ear
+      [0.017, 0.029, 0.043, 0.061, 0.083, 0.112, 0.149].forEach((s, k) => {
+        const idx = Math.floor((s + ch * 0.0041 * (k % 2 ? 1 : -1) + 0.005) * rate);
+        if (idx > 0 && idx < len) d[idx] += (k % 2 ? -1 : 1) * 0.75 * Math.pow(0.8, k);
+      });
+    }
+    return buf;
+  }
+  makePanner(x, y, z) {
+    const p = this.ctx.createPanner();
+    p.panningModel = 'HRTF'; p.distanceModel = 'inverse';
+    p.refDistance = 3; p.maxDistance = 90; p.rolloffFactor = 1.15;
+    this.setPos(p, x, y, z);
+    return p;
+  }
+  setPos(p, x, y, z) {
+    if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; }
+    else p.setPosition(x, y, z);
+  }
+  route(node, pos, wet) {
+    let out = node;
+    if (pos) { const p = this.makePanner(pos[0], pos[1], pos[2]); node.connect(p); out = p; }
+    out.connect(this.dry);
+    const s = this.ctx.createGain(); s.gain.value = wet; out.connect(s); s.connect(this.send);
+  }
+  ping(freq, dur, vol, { pos = null, wet = 0.45, when = 0, type = 'sine', harm = 2 } = {}) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
+    const t = this.ctx.currentTime + when;
     const o = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = 'sine'; o2.type = 'triangle';
+    o.type = type; o2.type = 'triangle';
     o.frequency.setValueAtTime(freq, t);
     o.frequency.exponentialRampToValueAtTime(freq * 0.985, t + dur);
-    o2.frequency.setValueAtTime(freq * 2, t);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-    o.connect(g); o2.connect(g); g.connect(this.master);
-    o.start(t); o2.start(t); o.stop(t + dur); o2.stop(t + dur);
+    o2.frequency.setValueAtTime(freq * harm, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0003, t + dur);
+    const g2 = this.ctx.createGain(); g2.gain.value = 0.35;
+    o.connect(g); o2.connect(g2); g2.connect(g);
+    this.route(g, pos, wet);
+    o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
   }
-  pulse(deep=false) {
-    this.ping(deep ? 146.83 : 293.66, deep ? 2.2 : 1.3, deep ? 0.24 : 0.16);
-    setTimeout(() => this.ping(deep ? 220 : 440, 1.1, 0.08), 160);
+  pulse() { this.ping(293.66, 1.3, 0.16, { wet: 0.5 }); this.ping(440, 1.0, 0.07, { when: 0.16, wet: 0.6 }); }
+  sweep() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 7;
+    bp.frequency.setValueAtTime(240, t); bp.frequency.exponentialRampToValueAtTime(1900, t + 1.8);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0003, t + 2.4);
+    o.connect(bp); bp.connect(g); this.route(g, null, 0.7);
+    o.start(t); o.stop(t + 2.5);
+    this.ping(146.83, 2.4, 0.2, { wet: 0.7 });
   }
-  beacon(idx) {
-    const scale = [220, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
-    const f = scale[idx % scale.length];
-    this.ping(f, 2.4, 0.26);
-    setTimeout(() => this.ping(f * 1.5, 2.0, 0.16), 110);
-    return Math.round(f);
+  sonarReturn(x, z, delay, freq) { this.ping(freq, 0.55, 0.06, { pos: [x, 1.2, z], when: delay, wet: 0.55, harm: 3 }); }
+  reveal(x, z, freq) { this.ping(freq * 2, 0.9, 0.12, { pos: [x, 1.5, z], wet: 0.5, harm: 1.5 }); }
+  beacon(i, x, z) {
+    const f = SCALE[i];
+    this.ping(f, 2.6, 0.26, { pos: [x, 2, z], wet: 0.6 });
+    this.ping(f * 1.5, 2.2, 0.15, { pos: [x, 2, z], when: 0.11, wet: 0.7 });
   }
+  chord(i, x, z) {
+    const f = SCALE[i];
+    this.ping(f, 6.5, 0.2, { pos: [x, 3, z], wet: 0.8 });
+    this.ping(f * 2, 5.5, 0.08, { pos: [x, 3, z], when: 0.05, wet: 0.9 });
+  }
+  rumble(dur) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime, len = Math.floor(ctx.sampleRate * dur);
+    const nb = ctx.createBuffer(1, len, ctx.sampleRate), d = nb.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.15; d[i] = last; }
+    const n = ctx.createBufferSource(); n.buffer = nb;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.4, t + 0.6); g.gain.setValueAtTime(1.4, t + dur - 1); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(lp); lp.connect(g); this.route(g, null, 0.6); n.start(t);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(36, t); o.frequency.linearRampToValueAtTime(52, t + dur);
+    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 110;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.3, t + 0.8); g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp2); lp2.connect(g2); this.route(g2, null, 0.5); o.start(t); o.stop(t + dur);
+  }
+  buildHums() {
+    const ctx = this.ctx;
+    this.hums = RES_DEFS.map((r, i) => {
+      const f = SCALE[i];
+      const o1 = ctx.createOscillator(); o1.frequency.value = f;
+      const o2 = ctx.createOscillator(); o2.frequency.value = f * 1.5 + 0.7;
+      const o2g = ctx.createGain(); o2g.gain.value = 0.35;
+      const am = ctx.createGain(); am.gain.value = 0.55;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.75 + i * 0.12;
+      const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 0.45;
+      lfo.connect(lfoAmt); lfoAmt.connect(am.gain);
+      o1.connect(am); o2.connect(o2g); o2g.connect(am);
+      const lvl = ctx.createGain(); lvl.gain.value = 0;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      am.connect(lvl); lvl.connect(lp);
+      const pan = this.makePanner(r.x, 1.6, r.z);
+      lp.connect(pan); pan.connect(this.dry);
+      const s = ctx.createGain(); s.gain.value = 0.55; pan.connect(s); s.connect(this.send);
+      o1.start(); o2.start(); lfo.start();
+      return { lvl, lp, lfoAmt };
+    });
+  }
+  setHum(i, mode) {
+    const h = this.hums[i]; if (!h) return;
+    const t = this.ctx.currentTime;
+    const cfg = { off: [0, 2400, 0.45], sleep: [0.12, 2600, 0.45], sealed: [0.11, 300, 0.45], awake: [0.022, 1500, 0.08] }[mode];
+    h.lvl.gain.setTargetAtTime(cfg[0], t, 0.4);
+    h.lp.frequency.setTargetAtTime(cfg[1], t, 0.6);
+    h.lfoAmt.gain.setTargetAtTime(cfg[2], t, 0.3);
+  }
+  listener(x, z) {
+    if (!this.ctx) return;
+    const L = this.ctx.listener;
+    if (L.positionX) {
+      L.positionX.value = x; L.positionY.value = 1.6; L.positionZ.value = z;
+      L.forwardX.value = 0; L.forwardY.value = 0; L.forwardZ.value = -1;
+      L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
+    } else { L.setPosition(x, 1.6, z); L.setOrientation(0, 0, -1, 0, 1, 0); }
+  }
+  setMuted(m) {
+    this.muted = m;
+    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05);
+  }
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
 }
+
+// Resonators: 4 in the outer colonnade (Act I), 3 sealed in the sanctuary (Act II)
+const RES_DEFS = [
+  { x: -6.0, z: -19.5, inner: false },
+  { x: 8.5,  z: -4.5,  inner: false },
+  { x: 9.5,  z: 6.0,   inner: false },
+  { x: -14.5, z: -5.0, inner: false },
+  { x: -3.2, z: 2.6,   inner: true },
+  { x: 3.4,  z: -2.4,  inner: true },
+  { x: 0.0,  z: 0.0,   inner: true },
+];
 const audio = new EchoAudio();
 
-// === Three.js WebGL2 Scene with Real-Time Multi-Wave GLSL Echolocation Shader ===
-const wrap = document.getElementById('canvas-wrap');
+// ======================================================================
+// Renderer, camera
+// ======================================================================
+const wrap = $('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 wrap.appendChild(renderer.domElement);
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x02040a);
-
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 260);
 camera.position.set(0, 16, 17);
+function fitCamera(baseFov, minAspect) {
+  const a = innerWidth / innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= minAspect ? baseFov : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * minAspect / a) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+fitCamera(52, 1.0);
 
-const MAX_WAVES = 8;
-const waveOrigins = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4(0, -999, 0, -99));
-const waveColors  = Array.from({ length: MAX_WAVES }, () => new THREE.Vector3(0.24, 0.95, 1.0));
-let waveHead = 0;
+// ======================================================================
+// Wave buffers + polar occlusion texture
+// ======================================================================
+const occData = new Uint8Array(BINS * ROWS * 4).fill(255);
+const occTex = new THREE.DataTexture(occData, BINS, ROWS, THREE.RGBAFormat, THREE.UnsignedByteType);
+occTex.wrapS = THREE.RepeatWrapping; occTex.wrapT = THREE.ClampToEdgeWrapping;
+occTex.magFilter = THREE.LinearFilter; occTex.minFilter = THREE.LinearFilter; occTex.generateMipmaps = false;
+occTex.needsUpdate = true;
 
-const echoUniforms = {
+function makeBuf(n) {
+  return {
+    n,
+    W: Array.from({ length: n }, () => new THREE.Vector4(0, -999, 0, -1000)),
+    C: Array.from({ length: n }, () => new THREE.Vector4(0.24, 0.95, 1.0, 1.0)),
+    S: Array.from({ length: n }, () => new THREE.Vector4(0, -1, -2, 24)),
+    V: new Array(n).fill(12),
+    meta: Array.from({ length: n }, () => ({ t0: -1000, life: 0, occ: new Float32Array(BINS), reveal: false, prevR: 0 })),
+  };
+}
+const PW = makeBuf(P_SLOTS), AW = makeBuf(A_SLOTS);
+
+const U = {
   uTime: { value: 0 },
-  uWaves: { value: waveOrigins },
-  uColors: { value: waveColors },
-  uPlayer: { value: new THREE.Vector3(0, 0.8, 0) }
+  uOcc: { value: occTex },
+  uPlayerWaves: { value: PW.W }, uPlayerWaveColor: { value: PW.C }, uPlayerWaveShape: { value: PW.S }, uPlayerWaveSpeed: { value: PW.V },
+  uAmbientWaves: { value: AW.W }, uAmbientWaveColor: { value: AW.C }, uAmbientWaveShape: { value: AW.S }, uAmbientWaveSpeed: { value: AW.V },
+  uPlayer: { value: new THREE.Vector3(SPAWN.x, 0.95, SPAWN.z) },
+  uCam: { value: new THREE.Vector3() },
+  uRes: { value: RES_DEFS.map(r => new THREE.Vector4(r.x, 1.5, r.z, 0)) },
+  uFinale: { value: 0 },
+  uLosFade: { value: 0 },
 };
 
-const echoMat = new THREE.ShaderMaterial({
-  uniforms: echoUniforms,
-  vertexShader: `
-    varying vec3 vWorldPos;
-    varying vec3 vNormal;
-    void main() {
-      vec4 wp = modelMatrix * vec4(position, 1.0);
-      vWorldPos = wp.xyz;
-      vNormal = normalize(mat3(modelMatrix) * normal);
-      gl_Position = projectionMatrix * viewMatrix * wp;
+const VERT = `
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }`;
+const FRAG = `
+  uniform float uTime;
+  uniform sampler2D uOcc;
+  uniform vec4 uPlayerWaves[${P_SLOTS}];
+  uniform vec4 uPlayerWaveColor[${P_SLOTS}];
+  uniform vec4 uPlayerWaveShape[${P_SLOTS}];
+  uniform float uPlayerWaveSpeed[${P_SLOTS}];
+  uniform vec4 uAmbientWaves[${A_SLOTS}];
+  uniform vec4 uAmbientWaveColor[${A_SLOTS}];
+  uniform vec4 uAmbientWaveShape[${A_SLOTS}];
+  uniform float uAmbientWaveSpeed[${A_SLOTS}];
+  uniform vec3 uPlayer;
+  uniform vec3 uCam;
+  uniform vec4 uRes[7];
+  uniform float uFinale;
+  uniform float uLosFade;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
+
+  // W = origin.xyz + start time, C = rgb + gain, S = dir.xz + cone cos (-2 = omni) + range
+  vec3 waveContrib(vec4 W, vec4 C, vec4 S, float spd, float row, float edge, float rim) {
+    if (W.w < -900.0) return vec3(0.0);
+    float age = uTime - W.w;
+    if (age <= 0.0) return vec3(0.0);
+    float radius = age * spd;
+    float range = S.w;
+    if (radius > range + 6.0) return vec3(0.0);
+    float d = length(vWorldPos - W.xyz);
+    if (d > radius + 3.0 || d < radius - 5.6) return vec3(0.0); // outside shell + trail: skip occlusion lookup
+    vec2 dh = vWorldPos.xz - W.xz;
+    float dxz = length(dh);
+    float cone = 1.0;
+    if (S.z > -1.5) {
+      float c = dot(dh / max(dxz, 1e-3), S.xy);
+      cone = smoothstep(S.z - 0.07, S.z + 0.05, c);
+      cone = max(cone, 1.0 - smoothstep(0.6, 1.8, dxz));
     }
-  `,
-  fragmentShader: `
-    uniform float uTime;
-    uniform vec4 uWaves[${MAX_WAVES}];
-    uniform vec3 uColors[${MAX_WAVES}];
-    uniform vec3 uPlayer;
-    varying vec3 vWorldPos;
-    varying vec3 vNormal;
+    // 64-bin polar occlusion: distance to the first collider along this bearing
+    float a = atan(dh.y, dh.x);
+    float occ = texture2D(uOcc, vec2(a * 0.15915494 + ${(0.5 / BINS).toFixed(6)}, (row + 0.5) / ${ROWS.toFixed(1)})).r * ${OCC_MAX.toFixed(1)};
+    float lit = 1.0 - smoothstep(occ + 0.2, occ + 1.3, dxz);
+    lit = max(lit, 0.035); // faint diffraction leak
+    float fadeR = 1.0 - smoothstep(range * 0.5, range, radius);
+    float fadeD = 1.0 - smoothstep(range * 0.75, range * 1.05, d);
+    float shell = exp(-pow((d - radius) * 1.15, 2.0));
+    float trail = smoothstep(radius, radius - 5.5, d) * step(d, radius) * 0.32;
+    float k = (shell * 1.6 + trail * (0.3 + edge * 1.25)) * fadeR * fadeD * C.w * cone * lit * rim;
+    return C.rgb * k * (0.55 + edge * 1.55);
+  }
 
-    void main() {
-      // Subtle ambient obsidian architecture silhouette near player
-      float pDist = length(vWorldPos - uPlayer);
-      float nearGlow = exp(-pDist * 0.24) * 0.14;
-      vec3 col = vec3(0.025, 0.055, 0.095) * (0.35 + nearGlow * 5.0);
+  void main() {
+#ifdef LOS_FADE
+    // Screen-door fade of anything between the camera and the player
+    vec3 ab = uPlayer - uCam;
+    float t = clamp(dot(vWorldPos - uCam, ab) / dot(ab, ab), 0.0, 1.0);
+    float dl = length(vWorldPos - (uCam + ab * t));
+    if (t < 0.94) {
+      float f = (1.0 - smoothstep(1.8, 3.6, dl)) * uLosFade;
+      float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      if (f * 0.88 > n) discard;
+    }
+#endif
+    float pDist = length(vWorldPos - uPlayer);
+    float nearGlow = exp(-pDist * 0.24) * 0.14;
+    vec3 col = vec3(0.025, 0.055, 0.095) * (0.35 + nearGlow * 5.0);
+    float topoY = smoothstep(0.92, 0.99, abs(sin(vWorldPos.y * 5.5)));
+    float gridX = smoothstep(0.96, 0.995, abs(sin(vWorldPos.x * 1.4)));
+    float gridZ = smoothstep(0.96, 0.995, abs(sin(vWorldPos.z * 1.4)));
+    float edge = max(topoY, max(gridX, gridZ) * 0.65);
+    float rim = 0.45 + 0.55 * abs(vNormal.y);
 
-      // Topographic contour lines along world Y and XZ architectural grid
-      float topoY = smoothstep(0.92, 0.99, abs(sin(vWorldPos.y * 5.5)));
-      float gridX = smoothstep(0.96, 0.995, abs(sin(vWorldPos.x * 1.4)));
-      float gridZ = smoothstep(0.96, 0.995, abs(sin(vWorldPos.z * 1.4)));
-      float edgePattern = max(topoY, max(gridX, gridZ) * 0.65);
+    for (int i = 0; i < ${P_SLOTS}; i++)
+      col += waveContrib(uPlayerWaves[i], uPlayerWaveColor[i], uPlayerWaveShape[i], uPlayerWaveSpeed[i], float(i), edge, rim);
+    for (int j = 0; j < ${A_SLOTS}; j++)
+      col += waveContrib(uAmbientWaves[j], uAmbientWaveColor[j], uAmbientWaveShape[j], uAmbientWaveSpeed[j], float(${P_SLOTS} + j), edge, rim);
 
-      // Accumulate expanding 3D spherical acoustic shockwaves!
-      for (int i = 0; i < ${MAX_WAVES}; i++) {
-        float age = uTime - uWaves[i].w;
-        if (age > 0.0 && age < 6.5) {
-          float radius = age * 11.5;
-          float d = length(vWorldPos - uWaves[i].xyz);
-          float shell = exp(-pow((d - radius) * 1.15, 2.0));
-          float trail = smoothstep(radius, radius - 6.5, d) * step(d, radius) * 0.35;
-          float fade = max(0.0, 1.0 - age / 6.5);
-          float rim = 0.45 + 0.55 * abs(vNormal.y);
-          float intensity = (shell * 1.65 + trail * (0.3 + edgePattern * 1.25)) * fade * rim;
-          col += uColors[i] * intensity * (0.55 + edgePattern * 1.55);
-        }
+    // awakened resonators keep their surroundings lit
+    for (int k = 0; k < 7; k++) {
+      if (uRes[k].w > 0.0) {
+        float rd = length(vWorldPos - uRes[k].xyz);
+        col += vec3(1.0, 0.74, 0.32) * uRes[k].w * exp(-rd * 0.34) * (0.16 + edge * 0.9);
       }
-
-      // Subtle height fog into obsidian abyss
-      float fog = clamp((pDist - 26.0) / 34.0, 0.0, 1.0);
-      col = mix(col, vec3(0.008, 0.014, 0.032), fog);
-      gl_FragColor = vec4(col, 1.0);
     }
-  `
-});
+    if (uFinale > 0.0) {
+      float s = sin(vWorldPos.y * 0.6 - uTime * 1.6 + length(vWorldPos.xz) * 0.28);
+      vec3 fc = mix(vec3(0.24, 0.95, 1.0), vec3(1.0, 0.78, 0.32), 0.5 + 0.5 * s);
+      col += fc * uFinale * (0.08 + edge * 0.9) * rim;
+    }
+    float fog = clamp((pDist - 26.0) / 34.0, 0.0, 1.0) * (1.0 - uFinale * 0.85);
+    col = mix(col, vec3(0.008, 0.014, 0.032), fog);
+    gl_FragColor = vec4(col, 1.0);
+  }`;
 
-// Construct Brutalist Escher Acoustic Cathedral Geometry
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), echoMat);
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
+const matFloor = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG });
+const matStruct = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: { LOS_FADE: 1 }, side: THREE.DoubleSide });
 
-const colliders = [];
-function addMonolith(x, z, w, h, d, ry=0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), echoMat);
-  m.position.set(x, h/2, z);
-  m.rotation.y = ry;
-  scene.add(m);
-  colliders.push({ x, z, r: Math.max(w, d) * 0.56 });
+// ======================================================================
+// Cathedral geometry + circle colliders
+// ======================================================================
+const staticColliders = [];   // {x,z,r,vis,major,kind}
+const innerRing = [];         // rotating circles {a0,R,r,x,z,...}
+let colliders = [];
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(PERIM_R + 0.5, 128), matFloor);
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+const perim = new THREE.Mesh(new THREE.CylinderGeometry(PERIM_R + 0.4, PERIM_R + 0.4, 4.5, 160, 1, true), matStruct);
+perim.position.y = 2.25; scene.add(perim);
+
+function addMonolith(x, z, w, h, ry, kind) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), matStruct);
+  m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m);
+  staticColliders.push({ x, z, r: w * 0.62, vis: w * Math.SQRT1_2, major: false, kind });
 }
-
-// Grand central colonnade & vaulted arches
+// Great colonnade
 for (let i = 0; i < 12; i++) {
-  const a = (i / 12) * Math.PI * 2;
-  const r = 13.5;
-  addMonolith(Math.cos(a)*r, Math.sin(a)*r, 1.5, 9.5 + (i%3)*2.2, 1.5, a);
-  // Floating acoustic lintel beam
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.7, 1.1), echoMat);
-  beam.position.set(Math.cos(a+0.26)*r, 9.0, Math.sin(a+0.26)*r);
-  beam.rotation.y = -(a + 0.26);
+  const a = (i / 12) * TAU, r = 13.5;
+  addMonolith(Math.cos(a) * r, Math.sin(a) * r, 1.5, 9.5 + (i % 3) * 2.2, -a, 'column');
+  const am = a + TAU / 24, chord = 2 * r * Math.sin(TAU / 24);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(chord + 1.2, 0.7, 1.1), matStruct);
+  beam.position.set(Math.cos(am) * r * Math.cos(TAU / 24), 9.2, Math.sin(am) * r * Math.cos(TAU / 24));
+  beam.rotation.y = -(am + Math.PI / 2);
   scene.add(beam);
 }
-// Outer labyrinth obelisks & stepped acoustic amphitheater ribs
+// Outer obelisks
 for (let i = 0; i < 18; i++) {
-  const a = (i / 18) * Math.PI * 2 + 0.17;
-  const r = 23.5 + (i % 2) * 3.5;
-  addMonolith(Math.cos(a)*r, Math.sin(a)*r, 2.2, 5.5 + (i%4)*3.1, 2.2, a);
+  const a = (i / 18) * TAU + 0.17, r = 23.5 + (i % 2) * 3.5;
+  addMonolith(Math.cos(a) * r, Math.sin(a) * r, 2.2, 5.5 + (i % 4) * 3.1, -a, 'obelisk');
 }
-// Stepped central sanctuary dais
+// Stepped dais
+const DAIS = [5.2, 4.1, 3.0];
 for (let s = 0; s < 3; s++) {
-  const step = new THREE.Mesh(new THREE.CylinderGeometry(4.8 - s*1.1, 5.2 - s*1.1, 0.35, 8), echoMat);
-  step.position.y = 0.17 + s*0.35;
-  scene.add(step);
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(DAIS[s] - 0.4, DAIS[s], 0.35, 8), matFloor);
+  st.position.y = 0.175 + s * 0.35; scene.add(st);
 }
-// Overhead hovering acoustic resonance torus rings
+function daisHeight(x, z) { const r = Math.hypot(x, z); return r < DAIS[2] ? 1.05 : r < DAIS[1] ? 0.7 : r < DAIS[0] ? 0.35 : 0; }
+// Sky resonance rings
 const skyRings = [];
 for (let k = 0; k < 3; k++) {
-  const tr = new THREE.Mesh(new THREE.TorusGeometry(6 + k*5.5, 0.28, 12, 64), echoMat);
-  tr.rotation.x = Math.PI/2;
-  tr.position.y = 7.5 + k*2.4;
-  scene.add(tr);
-  skyRings.push(tr);
+  const tr = new THREE.Mesh(new THREE.TorusGeometry(6 + k * 5.5, 0.26, 10, 96), matStruct);
+  tr.rotation.x = Math.PI / 2; tr.position.y = 11 + k * 1.4; scene.add(tr); skyRings.push(tr);
 }
 
-// 7 Harmonic Acoustic Resonator Beacons hidden around the cathedral
-const beaconPositions = [
-  [0, -9.5], [10.5, -5.5], [12.0, 7.5], [0, 15.5], [-13.5, 9.5], [-14.5, -5.0], [0, 0]
-];
-const beacons = [];
-beaconPositions.forEach(([bx, bz], idx) => {
+// Sanctuary: two concentric basalt rings with 3 gaps each. Gaps are offset by 30°,
+// so the sanctuary is sealed (physically and acoustically) until the inner ring turns 30°.
+const WALL_R = 0.4, GAP_CHORD = 3.0;
+const RING_IN = { R: 6.6, h: 7.0, gapCenters: [30, 150, 270] };
+const RING_OUT = { R: 7.8, h: 5.0, gapCenters: [0, 120, 240] };
+const innerRingGroup = new THREE.Group(); scene.add(innerRingGroup);
+function buildRing(cfg, group, isInner) {
+  const gap = 2 * Math.asin(GAP_CHORD / 2 / cfg.R);
+  const gc = cfg.gapCenters.map(d => d * Math.PI / 180);
+  for (let k = 0; k < gc.length; k++) {
+    const a0 = gc[k] + gap / 2, a1 = gc[(k + 1) % gc.length] + (k + 1 === gc.length ? TAU : 0) - gap / 2;
+    const ext = WALL_R / cfg.R;
+    const pts = [], seg = 40;
+    for (let s = 0; s <= seg; s++) { const a = a0 - ext + (a1 - a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((cfg.R + WALL_R) * Math.cos(a), -(cfg.R + WALL_R) * Math.sin(a))); }
+    for (let s = seg; s >= 0; s--) { const a = a0 - ext + (a1 - a0 + 2 * ext) * s / seg; pts.push(new THREE.Vector2((cfg.R - WALL_R) * Math.cos(a), -(cfg.R - WALL_R) * Math.sin(a))); }
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: cfg.h, bevelEnabled: false, curveSegments: 1 });
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, matStruct);
+    group.add(mesh);
+    const n = Math.ceil(cfg.R * (a1 - a0) / 0.5) + 1;
+    for (let s = 0; s < n; s++) {
+      const a = a0 + (a1 - a0) * s / (n - 1);
+      const c = { a0: a, R: cfg.R, r: WALL_R, vis: WALL_R, major: true, kind: isInner ? 'ringIn' : 'ringOut', x: cfg.R * Math.cos(a), z: cfg.R * Math.sin(a) };
+      (isInner ? innerRing : staticColliders).push(c);
+    }
+  }
+}
+buildRing(RING_OUT, scene, false);
+buildRing(RING_IN, innerRingGroup, true);
+function setRingRotation(rot) {
+  innerRingGroup.rotation.y = rot;
+  for (const c of innerRing) { c.x = c.R * Math.cos(c.a0 - rot); c.z = c.R * Math.sin(c.a0 - rot); }
+}
+colliders = staticColliders.concat(innerRing);
+
+// ======================================================================
+// Occlusion: 64 bearings from an origin to the first collider (or perimeter)
+// ======================================================================
+const COS = new Float32Array(BINS), SIN = new Float32Array(BINS);
+for (let k = 0; k < BINS; k++) { COS[k] = Math.cos(k * STEP); SIN[k] = Math.sin(k * STEP); }
+function computeOcc(ox, oz, out, hit, list = colliders) {
+  const c2 = ox * ox + oz * oz - PERIM_R * PERIM_R;
+  for (let k = 0; k < BINS; k++) {
+    const b = ox * COS[k] + oz * SIN[k];
+    out[k] = -b + Math.sqrt(Math.max(0, b * b - c2));
+    if (hit) hit[k] = -1;
+  }
+  for (let ci = 0; ci < list.length; ci++) {
+    const c = list[ci];
+    const dx = c.x - ox, dz = c.z - oz, d = Math.hypot(dx, dz);
+    if (d <= c.r + 0.01) continue;
+    const half = Math.asin(Math.min(1, c.r / d)), th = Math.atan2(dz, dx);
+    const k0 = Math.ceil((th - half) / STEP), k1 = Math.floor((th + half) / STEP);
+    if (k0 > k1) {
+      const idx = ((Math.round(th / STEP) % BINS) + BINS) % BINS, t = d - c.r;
+      if (t < out[idx]) { out[idx] = t; if (hit) hit[idx] = ci; }
+      continue;
+    }
+    for (let k = k0; k <= k1; k++) {
+      const idx = ((k % BINS) + BINS) % BINS;
+      const b = dx * COS[idx] + dz * SIN[idx];
+      const perp2 = d * d - b * b;
+      const t = b - Math.sqrt(Math.max(0, c.r * c.r - perp2));
+      if (t > 0 && t < out[idx]) { out[idx] = t; if (hit) hit[idx] = ci; }
+    }
+  }
+}
+function occAt(occ, th) {
+  const f = ((th / STEP) % BINS + BINS) % BINS, k0 = Math.floor(f) % BINS, k1 = (k0 + 1) % BINS, fr = f - Math.floor(f);
+  return occ[k0] * (1 - fr) + occ[k1] * fr;
+}
+const hitTmp = new Int16Array(BINS);
+
+// ======================================================================
+// Wave emission
+// ======================================================================
+let gameTime = 0;
+const pending = [];
+function allocSlot(buf) {
+  let best = 0, bestRem = Infinity;
+  for (let i = 0; i < buf.n; i++) {
+    const m = buf.meta[i], rem = m.t0 + m.life - gameTime;
+    if (rem < bestRem) { bestRem = rem; best = i; }
+  }
+  return best;
+}
+function emitWave(kind, o) {
+  const buf = kind === 'player' ? PW : AW;
+  const slot = allocSlot(buf), row = (kind === 'player' ? 0 : P_SLOTS) + slot;
+  const spd = o.speed ?? 12, range = o.range ?? PULSE_RANGE;
+  const m = buf.meta[slot];
+  m.t0 = gameTime; m.life = range / spd + 0.6; m.reveal = !!o.reveal; m.prevR = 0;
+  m.x = o.x; m.z = o.z; m.range = range; m.spd = spd;
+  m.dirx = o.dirx ?? 0; m.dirz = o.dirz ?? -1; m.coneCos = o.coneCos ?? -2;
+  buf.W[slot].set(o.x, o.y ?? 0.9, o.z, gameTime);
+  const col = o.color ?? [0.24, 0.95, 1.0];
+  buf.C[slot].set(col[0], col[1], col[2], o.gain ?? 1);
+  buf.S[slot].set(m.dirx, m.dirz, m.coneCos, range);
+  buf.V[slot] = spd;
+  computeOcc(o.x, o.z, m.occ, o.reflect ? hitTmp : null);
+  for (let k = 0; k < BINS; k++) {
+    const v = Math.max(0, Math.min(255, Math.round(m.occ[k] / OCC_MAX * 255)));
+    const p = (row * BINS + k) * 4; occData[p] = occData[p + 1] = occData[p + 2] = v;
+  }
+  occTex.needsUpdate = true;
+  if (o.reflect) scheduleReflections(m, col, o.gain ?? 1);
+  return m;
+}
+// Secondary bounce echoes off the major walls (sanctuary rings + perimeter)
+function scheduleReflections(m, col, gain) {
+  const cand = [];
+  for (let k = 0; k < BINS; k++) {
+    const t = m.occ[k], ci = hitTmp[k];
+    if (t > m.range * 0.85 || t < 1.2) continue;
+    if (ci >= 0 && !colliders[ci].major) continue;
+    if (m.coneCos > -1.5 && COS[k] * m.dirx + SIN[k] * m.dirz < m.coneCos) continue;
+    cand.push({ k, t, ci });
+  }
+  cand.sort((a, b) => a.t - b.t);
+  const picked = [];
+  for (const c of cand) {
+    if (picked.every(p => Math.min(Math.abs(p.k - c.k), BINS - Math.abs(p.k - c.k)) >= 9)) picked.push(c);
+    if (picked.length >= 3) break;
+  }
+  for (const p of picked) {
+    const dx = COS[p.k], dz = SIN[p.k];
+    const hx = m.x + dx * p.t, hz = m.z + dz * p.t;
+    let nx, nz;
+    if (p.ci < 0) { const l = Math.hypot(hx, hz); nx = -hx / l; nz = -hz / l; }
+    else { const c = colliders[p.ci]; nx = (hx - c.x) / c.r; nz = (hz - c.z) / c.r; const l = Math.hypot(nx, nz); nx /= l; nz /= l; }
+    const dn = dx * nx + dz * nz;
+    let rx = dx - 2 * dn * nx, rz = dz - 2 * dn * nz; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;
+    const delay = p.t / m.spd;
+    pending.push({ at: gameTime + delay, kind: 'ambient', o: {
+      x: hx - dx * 0.35, z: hz - dz * 0.35, y: 0.9, speed: m.spd, range: Math.max(6, (m.range - p.t) * 0.7),
+      color: [col[0] * 0.75 + 0.2, col[1] * 0.85 + 0.1, col[2] * 0.9 + 0.05], gain: gain * 0.6,
+      dirx: rx, dirz: rz, coneCos: 0.42, reveal: true } });
+    audio.sonarReturn(hx, hz, delay * 1.6, 660 + (p.k % 5) * 40);
+  }
+}
+
+// ======================================================================
+// Resonators (cloaked until an unoccluded wavefront crosses them)
+// ======================================================================
+const resonators = RES_DEFS.map((def, idx) => {
   const g = new THREE.Group();
-  g.position.set(bx, 0, bz);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 1.8, 6), echoMat);
-  base.position.y = 0.9; g.add(base);
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0x1b4557 });
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), coreMat);
-  core.position.y = 2.45; g.add(core);
-  const haloMat = new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.15 });
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 24), haloMat);
-  halo.rotation.x = Math.PI/2; halo.position.y = 2.45; g.add(halo);
+  const baseY = daisHeight(def.x, def.z);
+  g.position.set(def.x, baseY, def.z);
+  const baseGeo = new THREE.CylinderGeometry(0.6, 0.85, 1.8, 6);
+  const baseMat = new THREE.MeshBasicMaterial({ color: 0x2fb8d8, transparent: true, opacity: 0, depthWrite: false });
+  const base = new THREE.Mesh(baseGeo, baseMat); base.position.y = 0.9; g.add(base);
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x7ff3ff, transparent: true, opacity: 0.04 });
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(baseGeo), edgeMat); edges.position.y = 0.9; g.add(edges);
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), coreMat); core.position.y = 2.45; g.add(core);
+  const coreEdgeMat = new THREE.LineBasicMaterial({ color: 0x7ff3ff, transparent: true, opacity: 0.04 });
+  const coreEdge = new THREE.LineSegments(new THREE.EdgesGeometry(core.geometry), coreEdgeMat); coreEdge.position.y = 2.45; g.add(coreEdge);
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 32), haloMat); halo.rotation.x = Math.PI / 2; halo.position.y = 2.45; g.add(halo);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.22, 16, 8, 1, true), beamMat); beam.position.y = 10.4; g.add(beam);
   scene.add(g);
-  beacons.push({ idx, x: bx, z: bz, awakened: false, core, coreMat, halo, haloMat, echoTimer: 0 });
+  // acoustic filament to the sanctuary apex
+  const FP = 28, fGeo = new THREE.BufferGeometry();
+  fGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FP * 3), 3));
+  const filMat = new THREE.LineBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const fil = new THREE.Line(fGeo, filMat); fil.frustumCulled = false; scene.add(fil);
+  return { idx, x: def.x, z: def.z, baseY, inner: def.inner, awakened: false, reveal: 0, echoT: idx * 0.6,
+    g, base, baseMat, edgeMat, core, coreMat, coreEdge, coreEdgeMat, halo, haloMat, beamMat, fil, filMat, FP };
 });
 
-// Player Sonar Vessel Orb
+// ======================================================================
+// Player
+// ======================================================================
 const playerGroup = new THREE.Group();
-const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.055, 8, 32), new THREE.MeshBasicMaterial({ color: 0x45e3ff }));
+const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+const pRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.055, 8, 36), new THREE.MeshBasicMaterial({ color: 0x45e3ff }));
 pRing.rotation.x = Math.PI / 2;
-playerGroup.add(pCore, pRing);
+const pArrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 10), new THREE.MeshBasicMaterial({ color: 0xffd58a }));
+pArrow.rotation.x = Math.PI / 2;
+const arrowPivot = new THREE.Group(); pArrow.position.set(0, 0, -1.05); pArrow.rotation.x = -Math.PI / 2; arrowPivot.add(pArrow);
+// x-ray ghost so the player is never lost behind geometry
+const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ff6ff, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false }));
+ghost.renderOrder = 999;
+playerGroup.add(pCore, pRing, arrowPivot, ghost);
 scene.add(playerGroup);
 
-const state = {
-  active: false, demo: false, x: 0, z: 18, vx: 0, vz: 0,
-  time: 0, pulses: 0, awakened: 0, pulseCd: 0, stepDist: 0, demoTarget: 0
-};
+// ======================================================================
+// Navigation grid (autopilot + reachability analysis)
+// ======================================================================
+const NAV_CELL = 0.4, NAV_MIN = -26.4, NAV_N = 133, NAV_N2 = NAV_N * NAV_N;
+const navBlocked = new Uint8Array(NAV_N2);
+function navCoord(i) { return NAV_MIN + i * NAV_CELL; }
+function navIdx(x, z) {
+  const i = Math.max(0, Math.min(NAV_N - 1, Math.round((x - NAV_MIN) / NAV_CELL)));
+  const j = Math.max(0, Math.min(NAV_N - 1, Math.round((z - NAV_MIN) / NAV_CELL)));
+  return j * NAV_N + i;
+}
+function navBuild(margin, list, out) {
+  out.fill(0);
+  for (let j = 0; j < NAV_N; j++) for (let i = 0; i < NAV_N; i++)
+    if (Math.hypot(navCoord(i), navCoord(j)) > BOUND - margin - 0.05) out[j * NAV_N + i] = 1;
+  for (const c of list) {
+    const rr = c.r + PR + margin;
+    const i0 = Math.max(0, Math.floor((c.x - rr - NAV_MIN) / NAV_CELL)), i1 = Math.min(NAV_N - 1, Math.ceil((c.x + rr - NAV_MIN) / NAV_CELL));
+    const j0 = Math.max(0, Math.floor((c.z - rr - NAV_MIN) / NAV_CELL)), j1 = Math.min(NAV_N - 1, Math.ceil((c.z + rr - NAV_MIN) / NAV_CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
+      if (Math.hypot(navCoord(i) - c.x, navCoord(j) - c.z) < rr) out[j * NAV_N + i] = 1;
+  }
+}
+class Heap {
+  constructor() { this.k = []; this.p = []; }
+  get size() { return this.k.length; }
+  push(k, p) { const K = this.k, P = this.p; K.push(k); P.push(p); let i = K.length - 1;
+    while (i > 0) { const pa = (i - 1) >> 1; if (P[pa] <= P[i]) break; [K[pa], K[i]] = [K[i], K[pa]]; [P[pa], P[i]] = [P[i], P[pa]]; i = pa; } }
+  pop() { const K = this.k, P = this.p, top = K[0], tp = P[0], lk = K.pop(), lp = P.pop();
+    if (K.length) { K[0] = lk; P[0] = lp; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+      if (l < K.length && P[l] < P[m]) m = l; if (r < K.length && P[r] < P[m]) m = r; if (m === i) break;
+      [K[m], K[i]] = [K[i], K[m]]; [P[m], P[i]] = [P[i], P[m]]; i = m; } }
+    return [top, tp]; }
+}
+const NB = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.4142],[1,-1,1.4142],[-1,1,1.4142],[-1,-1,1.4142]];
+function navDijkstra(s, blocked) {
+  const dist = new Float64Array(NAV_N2).fill(Infinity), prev = new Int32Array(NAV_N2).fill(-1);
+  const h = new Heap(); dist[s] = 0; h.push(s, 0);
+  while (h.size) {
+    const [u, du] = h.pop(); if (du > dist[u]) continue;
+    const ui = u % NAV_N, uj = (u / NAV_N) | 0;
+    for (const [di, dj, w] of NB) {
+      const ni = ui + di, nj = uj + dj; if (ni < 0 || nj < 0 || ni >= NAV_N || nj >= NAV_N) continue;
+      const v = nj * NAV_N + ni; if (blocked[v]) continue;
+      if (di && dj && (blocked[uj * NAV_N + ni] || blocked[nj * NAV_N + ui])) continue;
+      const nd = du + w; if (nd < dist[v]) { dist[v] = nd; prev[v] = u; h.push(v, nd); }
+    }
+  }
+  return { dist, prev };
+}
+function nearestFree(idx, blocked) {
+  if (!blocked[idx]) return idx;
+  const ci = idx % NAV_N, cj = (idx / NAV_N) | 0;
+  for (let r = 1; r < 8; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= NAV_N || j >= NAV_N) continue;
+    if (!blocked[j * NAV_N + i]) return j * NAV_N + i;
+  }
+  return idx;
+}
+function losClear(ax, az, bx, bz) {
+  const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.15);
+  for (let s = 0; s <= n; s++) if (navBlocked[navIdx(ax + (bx - ax) * s / n, az + (bz - az) * s / n)]) return false;
+  return true;
+}
+
+// ======================================================================
+// Game state
+// ======================================================================
+let mode = 'menu';           // menu | play | paused | shift | finale | results
+let pausedFrom = 'play';
 const keys = {};
-
-function showWhisper(txt) {
-  const el = document.getElementById('whisper');
-  el.textContent = txt;
-  el.classList.add('show');
-  clearTimeout(window._wt);
-  window._wt = setTimeout(() => el.classList.remove('show'), 2600);
+const joy = { active: false, id: -1, x: 0, y: 0, cx: 0, cy: 0 };
+const S = {};
+const ap = { path: null, i: 0, repathAt: 0, pulseAt: 0, n: 0 };
+function resetGame(demo) {
+  Object.assign(S, { demo, x: SPAWN.x, z: SPAWN.z, vx: 0, vz: 0, hx: 0, hz: -1, pulses: 0, awakened: 0, elapsed: 0,
+    pulseCd: 0, sweepCd: 0, stepDist: 0, shifted: false, shiftT: 0, finaleT: 0, finaleFired: 0, ringRot: 0,
+    stallMax: 0, stallCur: 0, lastProbe: { x: SPAWN.x, z: SPAWN.z, t: 0 }, shake: 0, shiftAt: null, finaleAt: null,
+    reveals: 0, lastHz: '— Hz', heartbeat: 0 });
+  for (const b of resonators) {
+    b.awakened = false; b.reveal = 0; b.echoT = b.idx * 0.6;
+    b.coreMat.color.setHex(0x9ff6ff); b.filMat.opacity = 0; b.beamMat.opacity = 0;
+  }
+  U.uRes.value.forEach(v => { v.w = 0; });
+  U.uFinale.value = 0;
+  setRingRotation(0);
+  for (const buf of [PW, AW]) for (let i = 0; i < buf.n; i++) { buf.W[i].w = -1000; buf.meta[i].t0 = -1000; buf.meta[i].life = 0; }
+  pending.length = 0;
+  navBuild(0.2, colliders, navBlocked);
+  Object.assign(ap, { path: null, i: 0, repathAt: 0, pulseAt: gameTime + 1.6, n: 0 });
+  camLook.set(SPAWN.x, 1.2, SPAWN.z);
+  updateHud(true);
 }
 
-function emitWave(x, y, z, colorArr=[0.24, 0.95, 1.0], countPulse=true) {
-  waveOrigins[waveHead].set(x, y, z, state.time);
-  waveColors[waveHead].set(colorArr[0], colorArr[1], colorArr[2]);
-  waveHead = (waveHead + 1) % MAX_WAVES;
-  if (countPulse) {
-    state.pulses++;
-    document.getElementById('pulse-val').textContent = String(state.pulses);
-  }
+// ======================================================================
+// HUD + overlays
+// ======================================================================
+const hud = { res: $('res-val'), act: $('act-val'), time: $('time-val'), pulses: $('pulse-val'), pace: $('pace-val'), freq: $('freq-val') };
+function setText(el, v) { if (el._v !== v) { el._v = v; el.textContent = v; } }
+function fmtTime(s) { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
+function rankOf(p) { return p <= PAR_S ? 'S' : p <= PAR_A ? 'A' : 'B'; }
+function updateHud() {
+  setText(hud.res, `${S.awakened} / 7`);
+  setText(hud.act, S.shifted ? 'Act II · Sanctuary' : mode === 'shift' ? 'Topology shift' : 'Act I · Colonnade');
+  setText(hud.time, fmtTime(S.elapsed || 0));
+  setText(hud.pulses, String(S.pulses || 0));
+  setText(hud.pace, `${rankOf(S.pulses || 0)}-Rank pace${S.demo ? ' · Auto' : ''}`);
+  setText(hud.freq, S.lastHz || '— Hz');
 }
+let whisperTimer = 0;
+function showWhisper(txt, gold = false, ms = 2600) {
+  const el = $('whisper'); el.textContent = txt; el.classList.toggle('gold', gold); el.classList.add('show');
+  clearTimeout(whisperTimer); whisperTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function loadBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch { return null; } }
+function bestText(b) { return b ? `${b.rank}-Rank · ${b.pulses} pulses · ${fmtTime(b.time)}` : '—'; }
+function refreshMenuBest() { const b = loadBest(); $('best-menu').textContent = b ? `Best record · ${bestText(b)}` : ''; }
+refreshMenuBest();
 
-window.addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (!state.active) return;
-  if (e.code === 'Space' && state.pulseCd <= 0) {
-    state.pulseCd = 0.45;
-    emitWave(state.x, 0.9, state.z, [0.24, 0.95, 1.0], true);
-    audio.pulse(false);
-  }
-  if (e.code === 'KeyE' && state.pulseCd <= 0) {
-    state.pulseCd = 0.85;
-    emitWave(state.x, 0.9, state.z, [1.0, 0.72, 0.28], true);
-    audio.pulse(true);
-  }
-});
-window.addEventListener('keyup', e => { keys[e.code] = false; });
-window.addEventListener('mousedown', () => {
-  if (!state.active || state.pulseCd > 0) return;
-  state.pulseCd = 0.42;
-  emitWave(state.x, 0.9, state.z, [0.24, 0.95, 1.0], true);
-  audio.pulse(false);
-});
-
+// ======================================================================
+// Actions
+// ======================================================================
+function firePulse() {
+  if (mode !== 'play' || S.pulseCd > 0) return false;
+  S.pulseCd = 0.38; S.pulses += 1;
+  emitWave('player', { x: S.x, z: S.z, y: 0.9, speed: 12, range: PULSE_RANGE, color: [0.24, 0.95, 1.0], gain: 1, reveal: true, reflect: true });
+  audio.pulse(); updateHud();
+  return true;
+}
+function fireSweep() {
+  if (mode !== 'play' || S.sweepCd > 0 || S.pulseCd > 0) return false;
+  S.sweepCd = 1.2; S.pulseCd = 0.38; S.pulses += 3;
+  emitWave('player', { x: S.x, z: S.z, y: 0.9, speed: 9.5, range: SWEEP_RANGE, color: [1.0, 0.72, 0.28], gain: 1.25,
+    dirx: S.hx, dirz: S.hz, coneCos: Math.cos(SWEEP_HALF), reveal: true, reflect: true });
+  audio.sweep(); updateHud();
+  return true;
+}
 function start(isDemo) {
-  audio.init();
-  state.active = true; state.demo = isDemo;
-  document.getElementById('overlay').classList.add('hidden');
-  emitWave(state.x, 0.9, state.z, [0.24, 0.95, 1.0], true);
-  audio.pulse(true);
-  showWhisper(isDemo ? 'AUTONOMOUS ACOUSTIC MAPPING · 7 HARMONIC RESONATORS' : 'PULSE SPACE TO PAINT THE CATHEDRAL IN SOUND');
+  document.activeElement?.blur();
+  audio.init(); audio.resume();
+  resetGame(isDemo);
+  mode = 'play';
+  show('overlay', false); show('pause', false); show('results', false);
+  document.body.classList.add('playing');
+  resonators.forEach((b, i) => audio.setHum(i, b.inner ? 'sealed' : 'sleep'));
+  // free opening pulse (not counted)
+  emitWave('player', { x: S.x, z: S.z, speed: 12, range: PULSE_RANGE, reveal: true, reflect: true });
+  audio.pulse();
+  showWhisper(isDemo ? 'Autonomous acoustic mapping · 7 harmonic resonators' : 'Listen for the hum · pulse to see · fewer pulses, higher rank', false, 3200);
 }
-document.getElementById('btn-play').onclick = () => start(false);
-document.getElementById('btn-demo').onclick = () => start(true);
+function pauseGame() {
+  if (mode !== 'play' && mode !== 'shift') return;
+  pausedFrom = mode; mode = 'paused'; audio.suspend(); show('pause', true);
+}
+function resumeGame() {
+  document.activeElement?.blur();
+  if (mode !== 'paused') return;
+  mode = pausedFrom; audio.resume(); show('pause', false);
+}
+function toMenu() {
+  document.activeElement?.blur();
+  mode = 'menu'; audio.resume();
+  resonators.forEach((b, i) => audio.setHum(i, 'off'));
+  show('pause', false); show('results', false); show('overlay', true);
+  document.body.classList.remove('playing');
+  refreshMenuBest();
+}
+function toggleMute() { audio.setMuted(!audio.muted); $('btn-mute').classList.toggle('off', audio.muted); $('btn-mute').textContent = audio.muted ? '✕' : '♪'; }
 
-let lastT = performance.now();
-function animate(now) {
-  requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - lastT) / 1000);
-  lastT = now;
-  state.time += dt;
-  echoUniforms.uTime.value = state.time;
-
-  skyRings.forEach((r, i) => { r.rotation.z += dt * (0.12 + i*0.06) * (i%2?1:-1); });
-
-  if (!state.active) {
-    // Periodic menu echolocation heartbeat
-    if (Math.floor(state.time * 0.45) !== Math.floor((state.time - dt) * 0.45)) {
-      emitWave(0, 1.2, 0, [0.24, 0.95, 1.0], false);
-    }
-    camera.position.set(Math.sin(state.time*0.2)*22, 16, Math.cos(state.time*0.2)*22);
-    camera.lookAt(0, 2, 0);
-    renderer.render(scene, camera);
-    return;
+function awaken(b) {
+  b.awakened = true; S.awakened++; b.reveal = REVEAL_TIME;
+  b.coreMat.color.setHex(0xffd269);
+  U.uRes.value[b.idx].set(b.x, b.baseY + 2.2, b.z, 1);
+  audio.beacon(b.idx, b.x, b.z); audio.setHum(b.idx, 'awake');
+  emitWave('ambient', { x: b.x, z: b.z, y: 2.2, speed: 10, range: 16, color: [1.0, 0.74, 0.30], gain: 1.1 });
+  S.lastHz = `${Math.round(SCALE[b.idx])} Hz`;
+  updateHud();
+  if (S.awakened === 7) startFinale();
+  else if (S.awakened === 4 && !S.shifted) startShift();
+  else showWhisper(`Resonator ${b.idx + 1} awakened · ${Math.round(SCALE[b.idx])} Hz · ${7 - S.awakened} remain`, true);
+}
+function startShift() {
+  mode = 'shift'; S.shiftT = 0; S.shiftAt = S.elapsed;
+  audio.rumble(4.2);
+  showWhisper('Topology shift · the inner colonnade turns', true, 3600);
+}
+function finishShift() {
+  S.shifted = true; mode = 'play';
+  setRingRotation(SHIFT_ANGLE);
+  navBuild(0.2, colliders, navBlocked); ap.path = null; ap.repathAt = 0;
+  resonators.forEach((b, i) => { if (b.inner && !b.awakened) { audio.setHum(i, 'sleep'); b.reveal = REVEAL_TIME; audio.reveal(b.x, b.z, SCALE[i]); } });
+  emitWave('ambient', { x: 0, z: 0, y: 1.6, speed: 11, range: 30, color: [1.0, 0.8, 0.4], gain: 1.2, reveal: true });
+  showWhisper('Act II · the sanctuary is open · three deep voices remain', true, 3600);
+  updateHud();
+}
+function startFinale() {
+  mode = 'finale'; S.finaleT = 0; S.finaleFired = 0; S.finaleAt = S.elapsed;
+  S.vx = S.vz = 0;
+  showWhisper('Cathedral awakened', true, 4000);
+}
+function showResults() {
+  mode = 'results';
+  const time = S.finaleAt, pulses = S.pulses, rank = rankOf(pulses);
+  $('r-time').textContent = fmtTime(time);
+  $('r-pulses').textContent = `${pulses} / ${PAR_S}`;
+  $('r-rank').textContent = rank;
+  let best = loadBest(), isNew = false;
+  if (!S.demo) {
+    const order = { S: 0, A: 1, B: 2 };
+    const better = !best || order[rank] < order[best.rank] || (rank === best.rank && (pulses < best.pulses || (pulses === best.pulses && time < best.time)));
+    const fewest = Math.min(pulses, best ? (best.fewest ?? best.pulses) : Infinity);
+    const merged = better ? { rank, pulses, time, fewest } : { ...best, fewest };
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(merged)); } catch {}
+    isNew = better; best = merged;
   }
+  $('r-best').innerHTML = best ? `${best.rank}-Rank · ${best.pulses} pulses<br/>${fmtTime(best.time)} · fewest ${best.fewest ?? best.pulses}` : 'Autopilot run<br/>not recorded';
+  $('res-kicker').textContent = S.demo ? 'Autonomous exploration complete' : 'All seven voices sing';
+  $('res-new').classList.toggle('hide', !isNew);
+  show('results', true);
+}
 
-  state.pulseCd = Math.max(0, state.pulseCd - dt);
-  let ax = 0, az = 0;
+// ======================================================================
+// Input
+// ======================================================================
+const GAME_KEYS = ['Space', 'Enter', 'Slash', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+window.addEventListener('keydown', e => {
+  if (mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyM') { toggleMute(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'paused') resumeGame(); else pauseGame(); return; }
+  if (mode !== 'play' || S.demo) return;
+  if (e.code === 'Space') firePulse();
+  else if (e.code === 'KeyE') fireSweep();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; if (mode !== 'menu' && GAME_KEYS.includes(e.code)) e.preventDefault(); });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+renderer.domElement.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && !S.demo) firePulse(); });
+$('btn-play').onclick = () => start(false);
+$('btn-demo').onclick = () => start(true);
+$('btn-resume').onclick = resumeGame;
+$('btn-restart').onclick = () => start(S.demo);
+$('btn-menu-p').onclick = toMenu;
+$('btn-again').onclick = () => start(S.demo);
+$('btn-menu-r').onclick = toMenu;
+$('btn-mute').onclick = () => { document.activeElement?.blur(); toggleMute(); };
+$('btn-pause').onclick = () => { document.activeElement?.blur(); pauseGame(); };
+// touch
+const joyBase = $('joy-base'), joyKnob = $('joy-knob'), JOY_R = 50;
+function joyReset() { joy.active = false; joy.x = joy.y = 0; joyKnob.style.transform = ''; joyBase.style.left = ''; joyBase.style.top = ''; joyBase.style.bottom = ''; }
+$('joy-zone').addEventListener('pointerdown', e => {
+  e.preventDefault(); $('joy-zone').setPointerCapture(e.pointerId);
+  joy.active = true; joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY;
+  joyBase.style.left = `${e.clientX - 64}px`; joyBase.style.top = `${e.clientY - 64}px`; joyBase.style.bottom = 'auto';
+});
+$('joy-zone').addEventListener('pointermove', e => {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const l = Math.hypot(dx, dy);
+  if (l > JOY_R) { dx *= JOY_R / l; dy *= JOY_R / l; }
+  joy.x = dx / JOY_R; joy.y = dy / JOY_R; joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+});
+['pointerup', 'pointercancel'].forEach(t => $('joy-zone').addEventListener(t, e => { if (e.pointerId === joy.id) joyReset(); }));
+function flash(id) { const el = $(id); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 140); }
+$('pulse-zone').addEventListener('pointerdown', e => { e.preventDefault(); if (!S.demo && firePulse()) flash('t-pulse'); });
+$('t-sweep').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!S.demo && fireSweep()) flash('t-sweep'); });
 
-  if (state.demo) {
-    // Smooth autonomous explorer visiting each unawakened acoustic resonator
-    const nextB = beacons.find(b => !b.awakened) || beacons[state.demoTarget % beacons.length];
-    const dx = nextB.x - state.x, dz = nextB.z - state.z;
-    const d = Math.hypot(dx, dz);
-    if (d > 0.6) { ax = dx / d; az = dz / d; }
-    if (state.pulseCd <= 0 && Math.floor(state.time * 0.8) !== Math.floor((state.time - dt) * 0.8)) {
-      state.pulseCd = 0.95;
-      const isWarm = state.pulses % 3 === 2;
-      emitWave(state.x, 0.9, state.z, isWarm ? [1.0, 0.72, 0.28] : [0.24, 0.95, 1.0], true);
-      audio.pulse(isWarm);
+// ======================================================================
+// Simulation
+// ======================================================================
+function autopilotDir() {
+  if (gameTime >= ap.repathAt || !ap.path) {
+    ap.repathAt = gameTime + 1.2;
+    const s = nearestFree(navIdx(S.x, S.z), navBlocked);
+    const { dist, prev } = navDijkstra(s, navBlocked);
+    let bestT = null, bestD = Infinity;
+    for (const b of resonators) {
+      if (b.awakened) continue;
+      const t = nearestFree(navIdx(b.x, b.z), navBlocked);
+      if (dist[t] < bestD) { bestD = dist[t]; bestT = t; }
     }
-  } else {
-    if (keys['KeyW'] || keys['ArrowUp']) az -= 1;
-    if (keys['KeyS'] || keys['ArrowDown']) az += 1;
-    if (keys['KeyA'] || keys['ArrowLeft']) ax -= 1;
-    if (keys['KeyD'] || keys['ArrowRight']) ax += 1;
+    if (bestT === null || !isFinite(bestD)) { ap.path = null; return [0, 0]; }
+    const raw = []; for (let v = bestT; v !== -1; v = prev[v]) raw.push([navCoord(v % NAV_N), navCoord((v / NAV_N) | 0)]);
+    raw.reverse();
+    const sm = [[S.x, S.z]]; let i = 0;
+    while (i < raw.length - 1) { let j = raw.length - 1; while (j > i + 1 && !losClear(sm[sm.length - 1][0], sm[sm.length - 1][1], raw[j][0], raw[j][1])) j--; sm.push(raw[j]); i = j; }
+    ap.path = sm; ap.i = 1;
   }
-
+  const p = ap.path; if (!p) return [0, 0];
+  while (ap.i < p.length - 1 && Math.hypot(p[ap.i][0] - S.x, p[ap.i][1] - S.z) < 0.7) ap.i++;
+  const w = p[Math.min(ap.i, p.length - 1)]; const dx = w[0] - S.x, dz = w[1] - S.z, d = Math.hypot(dx, dz);
+  if (gameTime >= ap.pulseAt) {
+    ap.pulseAt = gameTime + 2.6; ap.n++;
+    if (ap.n % 4 === 0) fireSweep(); else firePulse();
+  }
+  return d > 0.05 ? [dx / d, dz / d] : [0, 0];
+}
+function physics(dt, ax, az) {
   const len = Math.hypot(ax, az);
-  if (len > 0.01) { state.vx += (ax/len) * 28 * dt; state.vz += (az/len) * 28 * dt; }
-  state.vx *= Math.pow(0.05, dt); state.vz *= Math.pow(0.05, dt);
-  const oldX = state.x, oldZ = state.z;
-  state.x += state.vx * dt; state.z += state.vz * dt;
-
-  // Soft circular boundary + pillar deflection
-  const rDist = Math.hypot(state.x, state.z);
-  if (rDist > 26) { state.x *= 26 / rDist; state.z *= 26 / rDist; }
-  for (const c of colliders) {
-    const dx = state.x - c.x, dz = state.z - c.z;
-    const d = Math.hypot(dx, dz);
-    if (d < c.r + 0.65 && d > 0.001) {
-      state.x = c.x + (dx/d)*(c.r + 0.65);
-      state.z = c.z + (dz/d)*(c.r + 0.65);
-    }
-  }
-
-  // Footstep micro-ripples while gliding
-  state.stepDist += Math.hypot(state.x - oldX, state.z - oldZ);
-  if (state.stepDist > 4.2) {
-    state.stepDist = 0;
-    emitWave(state.x, 0.4, state.z, [0.35, 0.75, 1.0], false);
-  }
-
-  playerGroup.position.set(state.x, 0.95 + Math.sin(state.time*4)*0.12, state.z);
-  pRing.rotation.z += dt * 1.8;
-  echoUniforms.uPlayer.value.set(state.x, 0.95, state.z);
-
-  // Resonator beacon awakening + rhythmic golden echo bursts
-  for (const b of beacons) {
-    b.core.rotation.y += dt * (b.awakened ? 2.2 : 0.7);
-    b.halo.rotation.z -= dt * 1.2;
-    const d = Math.hypot(state.x - b.x, state.z - b.z);
-    if (!b.awakened && d < 2.2) {
-      b.awakened = true;
-      state.awakened++;
-      b.coreMat.color.setHex(0xffd269);
-      b.haloMat.opacity = 0.95;
-      const hz = audio.beacon(state.awakened - 1);
-      emitWave(b.x, 2.2, b.z, [1.0, 0.74, 0.30], false);
-      document.getElementById('beacon-val').textContent = `${state.awakened} / ${beacons.length}`;
-      document.getElementById('freq-val').textContent = `${hz} Hz`;
-      showWhisper(state.awakened === beacons.length ? 'ALL 7 RESONATORS ALIGNED · CATHEDRAL HARMONIC COMPLETE' : `RESONATOR 0${state.awakened} AWAKENED · ${hz} HZ`);
-    }
-    if (b.awakened) {
-      b.echoTimer += dt;
-      if (b.echoTimer > 4.2) {
-        b.echoTimer = 0;
-        emitWave(b.x, 2.2, b.z, [1.0, 0.68, 0.25], false);
+  if (len > 0.01) {
+    const s = Math.min(1, len);
+    ax /= len; az /= len;
+    // smart steering: if pushing head-on into a collider we touch, add a tangential bias
+    for (const c of colliders) {
+      const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz);
+      if (d < c.r + PR + 0.08 && d > 1e-4) {
+        const nx = dx / d, nz = dz / d, dn = ax * nx + az * nz;
+        if (dn < -0.55) { let tx = -nz, tz = nx; if (tx * ax + tz * az < 0) { tx = -tx; tz = -tz; } if (Math.abs(tx * ax + tz * az) < 0.05) { tx = -nz; tz = nx; } ax += tx * 0.9; az += tz * 0.9; }
       }
     }
+    const l2 = Math.hypot(ax, az); ax /= l2; az /= l2;
+    S.vx += ax * 30 * s * dt; S.vz += az * 30 * s * dt;
+    S.hx = ax; S.hz = az;
   }
+  const damp = Math.pow(0.05, dt); S.vx *= damp; S.vz *= damp;
+  S.x += S.vx * dt; S.z += S.vz * dt;
+  const r = Math.hypot(S.x, S.z);
+  if (r > BOUND) { const nx = S.x / r, nz = S.z / r; S.x = nx * BOUND; S.z = nz * BOUND; const vn = S.vx * nx + S.vz * nz; if (vn > 0) { S.vx -= vn * nx; S.vz -= vn * nz; } }
+  for (let it = 0; it < 2; it++) for (const c of colliders) {
+    const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz), rr = c.r + PR;
+    if (d < rr && d > 1e-4) {
+      const nx = dx / d, nz = dz / d;
+      S.x = c.x + nx * rr; S.z = c.z + nz * rr;
+      const vn = S.vx * nx + S.vz * nz;
+      if (vn < 0) { S.vx -= vn * nx; S.vz -= vn * nz; }   // slide along the surface
+    }
+  }
+}
+function updateResonators(dt) {
+  for (const b of resonators) {
+    b.core.rotation.y += dt * (b.awakened ? 2.2 : 0.7);
+    b.halo.rotation.z -= dt * 1.2;
+    if (!b.awakened) b.reveal = Math.max(0, b.reveal - dt);
+    const vis = b.awakened ? 1 : Math.min(1, b.reveal / 1.2) * (b.reveal > 0 ? 1 : 0);
+    const flick = b.awakened ? 0.85 + 0.15 * Math.sin(gameTime * 3 + b.idx) : 1;
+    b.baseMat.opacity = vis * 0.55;
+    b.edgeMat.opacity = 0.04 + vis * 0.9;
+    b.coreEdgeMat.opacity = 0.04 + vis * 0.9;
+    b.coreMat.opacity = vis * flick;
+    b.haloMat.opacity = vis * (b.awakened ? 0.95 : 0.6);
+    b.beamMat.opacity = b.awakened ? 0.22 + 0.1 * Math.sin(gameTime * 2 + b.idx) : 0;
+    b.filMat.opacity = b.awakened ? 0.75 : 0;
+    if (b.awakened) {
+      U.uRes.value[b.idx].w = 0.85 + 0.25 * Math.sin(gameTime * 2.2 + b.idx);
+      const pos = b.fil.geometry.attributes.position, sx = b.x, sy = b.baseY + 2.45, sz = b.z, ex = 0, ey = 13, ez = 0;
+      for (let k = 0; k < b.FP; k++) {
+        const t = k / (b.FP - 1), w = Math.sin(t * Math.PI) * 0.6 * Math.sin(t * 9 - gameTime * 4 + b.idx);
+        pos.setXYZ(k, sx + (ex - sx) * t + w * (sz - ez) * 0.05, sy + (ey - sy) * t + Math.sin(t * Math.PI) * 4, sz + (ez - sz) * t - w * (sx - ex) * 0.05);
+      }
+      pos.needsUpdate = true;
+      if (mode === 'play') { b.echoT += dt; if (b.echoT > 4.2) { b.echoT = 0; emitWave('ambient', { x: b.x, z: b.z, y: 2.2, speed: 9, range: 12, color: [1.0, 0.68, 0.25], gain: 0.75 }); } }
+    }
+  }
+}
+function checkReveals() {
+  for (const buf of [PW, AW]) for (let i = 0; i < buf.n; i++) {
+    const m = buf.meta[i]; if (!m.reveal) continue;
+    const R = (gameTime - m.t0) * m.spd;
+    if (R <= 0 || m.prevR > m.range) continue;
+    for (const b of resonators) {
+      if (b.awakened) continue;
+      const dx = b.x - m.x, dz = b.z - m.z, d = Math.hypot(dx, dz);
+      if (d <= m.prevR || d > R || d > m.range) continue;
+      if (m.coneCos > -1.5 && d > 1.5 && (dx * m.dirx + dz * m.dirz) / d < m.coneCos) continue;
+      if (d > occAt(m.occ, Math.atan2(dz, dx)) + 0.9) continue; // in an acoustic shadow
+      if (b.reveal < 0.5) audio.reveal(b.x, b.z, SCALE[b.idx]);
+      b.reveal = REVEAL_TIME; S.reveals++;
+    }
+    m.prevR = R;
+  }
+}
+const camLook = new THREE.Vector3(SPAWN.x, 1.2, SPAWN.z);
+const camTmp = new THREE.Vector3();
+function updateCamera(dt) {
+  const narrow = camera.aspect < 1;
+  let k = 1 - Math.exp(-dt * 3.2);
+  if (mode === 'finale' || mode === 'results') {
+    camTmp.set(Math.sin(gameTime * 0.08) * 8, narrow ? 72 : 58, narrow ? 34 : 28);
+    camera.position.lerp(camTmp, 1 - Math.exp(-dt * 0.9));
+    camLook.lerp(camTmp.set(0, 0, 0), 1 - Math.exp(-dt * 1.2));
+  } else {
+    const shiftLift = mode === 'shift' ? Math.sin(Math.min(1, S.shiftT / 4) * Math.PI) * 14 : 0;
+    camTmp.set(S.x + Math.sin(gameTime * 0.18) * 1.5, (narrow ? 24 : 18) + shiftLift, S.z + (narrow ? 12 : 12.5) + shiftLift * 0.6);
+    camera.position.lerp(camTmp, k);
+    camLook.lerp(camTmp.set(S.x, 1.2, S.z - 1.0), k);
+    if (S.shake > 0) { camera.position.x += (Math.random() - 0.5) * S.shake; camera.position.y += (Math.random() - 0.5) * S.shake; }
+  }
+  camera.lookAt(camLook);
+  U.uCam.value.copy(camera.position);
+}
 
-  const camTarget = new THREE.Vector3(state.x + Math.sin(state.time*0.18)*2.5, 15.5, state.z + 15.5);
-  camera.position.lerp(camTarget, 0.06);
-  camera.lookAt(state.x, 1.6, state.z - 1.5);
+let lastT = performance.now();
+const SUB = 1 / 60;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (mode === 'paused') { renderer.render(scene, camera); return; }
+  gameTime += dt; U.uTime.value = gameTime;
+  for (let i = pending.length - 1; i >= 0; i--) if (pending[i].at <= gameTime) { const p = pending.splice(i, 1)[0]; emitWave(p.kind, p.o); }
+  skyRings.forEach((r, i) => { r.rotation.z += dt * (0.12 + i * 0.06) * (i % 2 ? 1 : -1); });
 
+  if (mode === 'menu') {
+    S.heartbeat = (S.heartbeat || 0) + dt;
+    if (S.heartbeat > 2.2) {
+      S.heartbeat = 0; const a = gameTime * 0.37;
+      emitWave('ambient', { x: Math.cos(a) * 17, z: Math.sin(a) * 17, speed: 12, range: 34, gain: 1 });
+    }
+    U.uLosFade.value = 0;
+    camera.position.set(Math.sin(gameTime * 0.2) * 24, 18, Math.cos(gameTime * 0.2) * 24);
+    camLook.set(0, 2, 0); camera.lookAt(camLook);
+    U.uPlayer.value.set(0, -50, 0); playerGroup.visible = false;
+    updateResonators(dt);
+    renderer.render(scene, camera); return;
+  }
+  playerGroup.visible = true;
+  U.uLosFade.value = (mode === 'finale' || mode === 'results') ? Math.max(0, U.uLosFade.value - dt) : 1;
+
+  S.pulseCd = Math.max(0, S.pulseCd - dt); S.sweepCd = Math.max(0, S.sweepCd - dt);
+  let ax = 0, az = 0;
+  if (mode === 'play') {
+    S.elapsed += dt;
+    if (S.demo) [ax, az] = autopilotDir();
+    else {
+      if (keys.KeyW || keys.ArrowUp) az -= 1;
+      if (keys.KeyS || keys.ArrowDown) az += 1;
+      if (keys.KeyA || keys.ArrowLeft) ax -= 1;
+      if (keys.KeyD || keys.ArrowRight) ax += 1;
+      if (joy.active && Math.hypot(joy.x, joy.y) > 0.15) { ax = joy.x; az = joy.y; }
+    }
+  } else if (mode === 'shift') {
+    S.elapsed += dt;
+    S.shiftT += dt;
+    const p = Math.min(1, Math.max(0, (S.shiftT - 0.4) / 3.2)), e = p * p * (3 - 2 * p);
+    S.ringRot = e * SHIFT_ANGLE; setRingRotation(S.ringRot);
+    S.shake = S.shiftT < 3.8 ? 0.22 * Math.sin(Math.min(1, S.shiftT / 3.8) * Math.PI) : 0;
+    if (Math.floor(S.shiftT / 0.7) !== Math.floor((S.shiftT - dt) / 0.7)) emitWave('ambient', { x: 0, z: 0, y: 3, speed: 13, range: 20, color: [0.9, 0.75, 0.5], gain: 0.9 });
+    if (S.shiftT > 4.2) { S.shake = 0; finishShift(); }
+  } else if (mode === 'finale') {
+    S.finaleT += dt;
+    U.uFinale.value = Math.min(1, Math.max(0, (S.finaleT - 0.4) / 4));
+    while (S.finaleFired < 7 && S.finaleT >= 0.5 + S.finaleFired * 0.55) {
+      const b = resonators[S.finaleFired];
+      audio.chord(b.idx, b.x, b.z);
+      emitWave('ambient', { x: b.x, z: b.z, y: 2.4, speed: 14, range: 46, color: S.finaleFired % 2 ? [0.24, 0.95, 1.0] : [1.0, 0.78, 0.32], gain: 1.3 });
+      S.finaleFired++;
+    }
+    if (S.finaleT > 7.2 && mode === 'finale') showResults();
+  }
+  // fixed sub-steps keep collision stable at low frame rates
+  let rem = dt; while (rem > 1e-6) { const h = Math.min(SUB, rem); physics(h, ax, az); rem -= h; }
+
+  if (mode === 'play' && S.demo) {
+    if (S.elapsed - S.lastProbe.t >= 1) {
+      const moved = Math.hypot(S.x - S.lastProbe.x, S.z - S.lastProbe.z);
+      S.stallCur = moved < 0.35 ? S.stallCur + (S.elapsed - S.lastProbe.t) : 0;
+      S.stallMax = Math.max(S.stallMax, S.stallCur);
+      S.lastProbe = { x: S.x, z: S.z, t: S.elapsed };
+    }
+  }
+  const sp = Math.hypot(S.vx, S.vz);
+  S.stepDist += sp * dt;
+  if (S.stepDist > 3.4) { S.stepDist = 0; emitWave('ambient', { x: S.x, z: S.z, y: 0.4, speed: 10, range: 6, color: [0.35, 0.75, 1.0], gain: 0.5 }); }
+
+  const py = 0.95 + daisHeight(S.x, S.z) + Math.sin(gameTime * 4) * 0.12;
+  playerGroup.position.set(S.x, py, S.z);
+  pRing.rotation.z += dt * 1.8;
+  arrowPivot.rotation.y = Math.atan2(-S.hx, -S.hz);
+  U.uPlayer.value.set(S.x, py, S.z);
+  audio.listener(S.x, S.z);
+
+  updateResonators(dt);
+  checkReveals();
+  if (mode === 'play') {
+    for (const b of resonators) if (!b.awakened && Math.hypot(S.x - b.x, S.z - b.z) < 2.2) { awaken(b); if (mode !== 'play') break; }
+  }
+  updateCamera(dt);
+  updateHud();
   renderer.render(scene, camera);
 }
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize', () => { fitCamera(52, 1.0); renderer.setSize(window.innerWidth, window.innerHeight); });
 
-requestAnimationFrame(animate);
+// ======================================================================
+// Introspection hook for automated verification
+// ======================================================================
+function collidersAt(rot) {
+  return staticColliders.concat(innerRing.map(c => ({ ...c, x: c.R * Math.cos(c.a0 - rot), z: c.R * Math.sin(c.a0 - rot) })));
+}
+window.__echo = {
+  get mode() { return mode; },
+  get gameTime() { return gameTime; },
+  get state() { return { ...S, mode, ringRot: S.ringRot }; },
+  resonators: () => resonators.map(b => ({ idx: b.idx, x: b.x, z: b.z, inner: b.inner, awakened: b.awakened, reveal: +b.reveal.toFixed(2), opacity: +b.coreMat.opacity.toFixed(3) })),
+  waveSlots: () => ({ player: PW.meta.map(m => +(m.t0 + m.life - gameTime).toFixed(2)), ambient: AW.meta.map(m => +(m.t0 + m.life - gameTime).toFixed(2)) }),
+  occlusionAt(x, z) { const o = new Float32Array(BINS); computeOcc(x, z, o, null); return Array.from(o, v => +v.toFixed(2)); },
+  analyze(rot) {
+    const list = collidersAt(rot), blocked = new Uint8Array(NAV_N2);
+    navBuild(0, list, blocked);
+    const { dist } = navDijkstra(navIdx(SPAWN.x, SPAWN.z), blocked);
+    const res = RES_DEFS.map((r, i) => {
+      let reach = false;
+      for (let j = 0; j < NAV_N && !reach; j++) for (let k = 0; k < NAV_N; k++) {
+        const v = j * NAV_N + k; if (!isFinite(dist[v])) continue;
+        if (Math.hypot(navCoord(k) - r.x, navCoord(j) - r.z) < 2.0) { reach = true; break; }
+      }
+      let minClear = Infinity, nearest = null;
+      for (const c of list) { const cl = Math.hypot(c.x - r.x, c.z - r.z) - c.vis - 0.85; if (cl < minClear) { minClear = cl; nearest = c.kind; } }
+      return { idx: i + 1, x: r.x, z: r.z, inner: r.inner, reachable: reach, clearance: +minClear.toFixed(2), nearest };
+    });
+    const spawnClear = Math.min(...list.map(c => Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z) - c.r - PR));
+    return { res, spawnClear: +spawnClear.toFixed(2) };
+  },
+};
+
+requestAnimationFrame(frame);
+resetGame(false);
+mode = 'menu';
 const params = new URLSearchParams(location.search);
 if (params.get('demo') === '1') start(true);
 </script>
