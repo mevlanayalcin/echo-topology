@@ -186,7 +186,7 @@ body:not(.touch) .touch-only{display:none}
       <button class="btn" id="btn-demo">Autonomous Exploration</button>
     </div>
     <div class="best-line" id="best-menu"></div>
-    <div class="credits">Created by Mevlana Yalçın · WebGL2 GLSL acoustic shadow shader · Web Audio HRTF + convolution reverb</div>
+    <div class="credits">Created by Mevlana Yalçın · WebGL2 GLSL acoustic shadow + GLB Models · ElevenLabs &amp; Cartesia Voice</div>
   </div>
 </div>
 
@@ -241,6 +241,7 @@ body:not(.touch) .touch-only{display:none}
 
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 import {
   EchoSim, Autopilot, CHAMBERS, TOTAL_RESONATORS, INTEGRITY, BINS, OCC_MAX, PERIM_R, WALL_R, DAIS_STEPS, daisHeight,
 } from './echo-core.js';
@@ -438,6 +439,21 @@ class EchoAudio {
 }
 
 const audio = new EchoAudio();
+const VO = {
+  urls: { enter: './audio/vo_enter.mp3', wake: './audio/vo_wake.mp3', chamber2: './audio/vo_chamber2.mp3', chamber3: './audio/vo_chamber3.mp3', finale: './audio/el_awake.mp3', fail: './audio/vo_fail.mp3' },
+  cache: {}, lastAt: {},
+  play(key, cd = 3.0) {
+    if (audio.muted || typeof Audio === 'undefined') return;
+    const now = performance.now();
+    if (now - (this.lastAt[key] || 0) < cd * 1000) return;
+    this.lastAt[key] = now;
+    try {
+      let a = this.cache[key];
+      if (!a) { a = new Audio(this.urls[key]); a.volume = 0.72; this.cache[key] = a; }
+      a.currentTime = 0; a.play().catch(() => {});
+    } catch {}
+  }
+};
 
 // ======================================================================
 // Renderer, camera, adaptive quality
@@ -701,14 +717,30 @@ const resViews = Array.from({ length: MAX_RES }, () => {
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 8, 32), haloMat); halo.rotation.x = Math.PI / 2; halo.position.y = 2.45; g.add(halo);
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc86a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.22, 16, 8, 1, true), beamMat); beam.position.y = 10.4; g.add(beam);
+  const glbWrap = new THREE.Group(); glbWrap.visible = false; g.add(glbWrap);
   g.visible = false; scene.add(g);
   // acoustic filament to the apex
   const FP = 28, fGeo = new THREE.BufferGeometry();
   fGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FP * 3), 3));
   const filMat = new THREE.LineBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const fil = new THREE.Line(fGeo, filMat); fil.frustumCulled = false; fil.visible = false; scene.add(fil);
-  return { g, baseMat, edgeMat, core, coreMat, coreEdgeMat, halo, haloMat, beamMat, fil, filMat, FP };
+  return { g, baseMat, edgeMat, core, coreMat, coreEdgeMat, halo, haloMat, beamMat, glbWrap, fil, filMat, FP };
 });
+if (typeof window !== 'undefined' && typeof fetch === 'function') {
+  try {
+    const _gl = new GLTFLoader();
+    _gl.load('./models/resonator.glb', gltf => {
+      const tpl = gltf.scene;
+      const box = new THREE.Box3().setFromObject(tpl);
+      const sz = box.getSize(new THREE.Vector3());
+      const sc = 2.8 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      tpl.scale.setScalar(sc);
+      const ctr = box.getCenter(new THREE.Vector3()).multiplyScalar(sc);
+      tpl.position.set(-ctr.x, -box.min.y * sc, -ctr.z);
+      resViews.forEach(v => v.glbWrap.add(tpl.clone()));
+    }, undefined, () => {});
+  } catch {}
+}
 
 // ======================================================================
 // Player
@@ -724,6 +756,22 @@ const ghost = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.Me
 ghost.renderOrder = 999;
 playerGroup.add(pCore, pRing, arrowPivot, ghost);
 scene.add(playerGroup);
+if (typeof window !== 'undefined' && typeof fetch === 'function') {
+  try {
+    scene.add(new THREE.AmbientLight(0x88d8ff, 1.4));
+    const dl = new THREE.DirectionalLight(0xffdfb0, 1.8); dl.position.set(12, 24, 14); scene.add(dl);
+    new GLTFLoader().load('./models/listener.glb', gltf => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = box.getSize(new THREE.Vector3());
+      const sc = 1.65 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      m.scale.setScalar(sc);
+      const ctr = box.getCenter(new THREE.Vector3()).multiplyScalar(sc);
+      m.position.sub(ctr);
+      playerGroup.add(m);
+    }, undefined, () => {});
+  } catch {}
+}
 
 // ======================================================================
 // Simulation + its event hook
@@ -764,6 +812,9 @@ function onSim(type, d) {
   switch (type) {
     case 'chamber':
       showChamber(d.index);
+      if (sim.mode === 'play' && d.index === 0 && !sim.demo) VO.play('enter', 6);
+      if (d.index === 1) VO.play('chamber2', 6);
+      if (d.index === 2) VO.play('chamber3', 6);
       // mid-run swap happens behind the veil; lift it once the new chamber is in place
       clearTimeout(veilTimer);
       if (sim.mode === 'transit') veilTimer = setTimeout(() => $('veil').classList.remove('on'), 450);
@@ -779,6 +830,7 @@ function onSim(type, d) {
       v.coreMat.color.setHex(0xffd269);
       U.uRes.value[b.idx].set(b.x, b.baseY + 2.2, b.z, 1);
       audio.beacon(b.freq, b.x, b.z, d.chord); audio.setHum(b.idx, 'awake');
+      if (!sim.demo) VO.play('wake', 8);
       break;
     }
     case 'whisper': showWhisper(d.text, d.gold, d.ms); break;
@@ -880,7 +932,7 @@ function toMenu() {
 function toggleMute() { audio.setMuted(!audio.muted); $('btn-mute').classList.toggle('off', audio.muted); $('btn-mute').textContent = audio.muted ? '✕' : '♪'; }
 
 function onFail({ cause, summary }) {
-  humModes(); audio.fail();
+  humModes(); audio.fail(); VO.play('fail', 6);
   showWhisper('Resonance dissolved · retry', false, 3000);
   const ch = CHAMBERS[summary.chamber];
   $('fail-kicker').textContent = cause === 'overload' ? 'Overload dissonance' : 'Silence drift';
@@ -894,6 +946,7 @@ function onFail({ cause, summary }) {
   failTimer = setTimeout(() => { if (sim.mode === 'failed') show('failed', true); }, 1100);
 }
 function showResults(sm) {
+  if (!sm.demo) VO.play('finale', 5);
   $('r-time').textContent = fmtTime(sm.time);
   $('r-pulses').textContent = `${sm.pulses} / ${sm.parS}`;
   $('r-rank').textContent = sm.rank;
@@ -990,6 +1043,7 @@ function updateResonators(dt) {
     v.coreEdgeMat.opacity = 0.04 + vis * 0.9;
     v.coreMat.opacity = vis * flick;
     v.haloMat.opacity = vis * (b.awakened ? 0.95 : 0.6);
+    v.glbWrap.visible = vis > 0.12;
     v.beamMat.opacity = b.awakened ? 0.22 + 0.1 * Math.sin(t * 2 + i) : 0;
     v.filMat.opacity = b.awakened ? 0.75 : 0;
     if (b.awakened) {
